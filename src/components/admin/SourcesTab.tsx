@@ -2,6 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Trash2, ToggleLeft, ToggleRight, Rss } from "lucide-react";
+import { SOURCE_TYPE_LABELS } from "@/lib/source-labels";
+
+const SOURCE_TYPE_HINTS: Record<string, { placeholder: string; help: string }> = {
+  rss: { placeholder: "https://www.easa.europa.eu/en/document-library/regulations/feed.xml", help: "An RSS 2.0 feed." },
+  html: { placeholder: "https://www.easa.europa.eu/en/document-library/easy-access-rules/…", help: "A regulation page to snapshot and split into sections." },
+  eurlex: { placeholder: "https://publications.europa.eu/webapi/rdf/sparql", help: "EUR-Lex SPARQL endpoint. Pulls new EU acts adopted under the EASA Basic Regulation. No key needed." },
+  ear_xml: { placeholder: "https://www.easa.europa.eu/gcs/files/publication-history.xml", help: "The Easy Access Rules publication history XML. New publications from the last 180 days are ingested." },
+  easa_ad: { placeholder: "https://ad.easa.europa.eu/", help: "An EASA Safety Publications Tool list page. The latest directives on that page are ingested." },
+  easa_e2: { placeholder: "The E2 API endpoint EASA gave you at onboarding", help: "Needs EASA E2 onboarding, an allow-listed IP and the E2_API_TOKEN secret on the rss-ingest Edge Function." },
+};
 
 interface Source {
   id: string;
@@ -97,18 +107,19 @@ export default function SourcesTab() {
         <div className="flex gap-2">
           <input
             className="easa-input flex-1"
-            placeholder="https://www.easa.europa.eu/en/rss/news"
+            placeholder={SOURCE_TYPE_HINTS[newType]?.placeholder ?? "https://"}
             value={newUrl}
             onChange={(e) => setNewUrl(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && add()}
           />
           <select
-            className="easa-input w-28"
+            className="easa-input w-36"
             value={newType}
             onChange={(e) => setNewType(e.target.value)}
           >
-            <option value="rss">RSS</option>
-            <option value="html">HTML</option>
+            {Object.entries(SOURCE_TYPE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
           </select>
           <button
             className="easa-btn primary flex items-center gap-1.5"
@@ -119,15 +130,18 @@ export default function SourcesTab() {
             Add
           </button>
         </div>
+        {SOURCE_TYPE_HINTS[newType] && (
+          <p className="text-xs text-[var(--easa-color-text-muted)]">{SOURCE_TYPE_HINTS[newType].help}</p>
+        )}
         {error && <p className="text-xs text-[var(--easa-color-accent-pink)]">{error}</p>}
       </div>
 
       {/* Default EASA feeds */}
       <div className="easa-card p-4 flex items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-medium">Default EASA feeds</p>
+          <p className="text-sm font-medium">Default EASA and EUR-Lex sources</p>
           <p className="text-xs text-[var(--easa-color-text-muted)]">
-            Replaces any dead URLs with the current working EASA feed set.
+            Replaces any dead URLs with the current EASA feeds, plus EUR-Lex, the Easy Access Rules XML history and Airworthiness Directives.
           </p>
           {seedMsg && <p className="mt-1 text-xs text-[var(--easa-color-accent-green)]">{seedMsg}</p>}
         </div>
@@ -171,7 +185,7 @@ export default function SourcesTab() {
                   )}
                 </div>
                 <p className="text-xs uppercase text-[var(--easa-color-text-muted)]">
-                  {s.type} · {s.active ? <span className="text-[var(--easa-color-accent-green)]">Active</span> : <span>Inactive</span>}
+                  {SOURCE_TYPE_LABELS[s.type] ?? s.type} · {s.active ? <span className="text-[var(--easa-color-accent-green)]">Active</span> : <span>Inactive</span>}
                 </p>
               </div>
               {s.shared ? (

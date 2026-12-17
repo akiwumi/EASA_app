@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type {
   ApprovedUpdateSearchResult,
+  EurLexSearchResult,
   ManualSearchResult,
   SearchPageData,
   SearchResponsePayload,
@@ -109,6 +110,32 @@ function ManualResultCard({ result }: { result: ManualSearchResult }) {
         <Link href={result.href} className="easa-btn secondary">
           Open manual
         </Link>
+      </div>
+    </article>
+  );
+}
+
+function EurLexResultCard({ result }: { result: EurLexSearchResult }) {
+  return (
+    <article className="easa-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="text-xs uppercase tracking-[0.16em] text-[var(--easa-color-text-muted)]">
+          EUR-Lex · {result.celex}
+        </p>
+        <div className="flex items-center gap-2 text-xs text-[var(--easa-color-text-muted)]">
+          {result.inForce !== null && (
+            <span className={result.inForce ? "text-[var(--easa-color-accent-green)]" : undefined}>
+              {result.inForce ? "In force" : "No longer in force"}
+            </span>
+          )}
+          {result.date && <span>{new Date(result.date).toLocaleDateString()}</span>}
+        </div>
+      </div>
+      <h3 className="mt-2 text-base font-semibold leading-snug">{result.title}</h3>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <a href={result.href} target="_blank" rel="noopener noreferrer" className="easa-btn secondary">
+          Open on EUR-Lex
+        </a>
       </div>
     </article>
   );
@@ -415,6 +442,26 @@ export default function SearchClient({ data, initialQuery = "" }: { data: Search
                 ))
               )}
             </div>
+          </section>
+
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold">EU law (EUR-Lex)</h2>
+              <span className="text-sm text-[var(--easa-color-text-muted)]">
+                {(payload.results.eurLex ?? []).length} result{(payload.results.eurLex ?? []).length !== 1 ? "s" : ""}
+              </span>
+            </div>
+            {(payload.results.eurLex ?? []).length === 0 ? (
+              <div className="easa-card p-5 text-sm text-[var(--easa-color-text-muted)]">
+                No EU aviation acts matched this query.
+              </div>
+            ) : (
+              <div className="grid gap-4 xl:grid-cols-2">
+                {(payload.results.eurLex ?? []).map((result) => (
+                  <EurLexResultCard key={result.celex} result={result} />
+                ))}
+              </div>
+            )}
           </section>
         </>
       )}

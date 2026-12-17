@@ -64,7 +64,7 @@ export async function answerManualQuestion(
       return `${index + 1}. ${memory.title}${section ? ` (${section})` : ""}: ${memory.content}`;
     })
     .join("\n");
-  const result = await runSearch({ query, includeAnswer: true });
+  const result = await runSearch({ query, includeAnswer: true, includeEurLex: false });
   if ("error" in result || !result.answer.text) {
     if (memories.length === 0) return { content: MISSING_EVIDENCE, citations: [], cards: [] };
     return {

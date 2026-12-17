@@ -1216,6 +1216,16 @@ function LandingNav({
 }
 
 // ─── Login Cascade ────────────────────────────────────────────────────────────
+// Dev-only convenience: prefill the demo login from .env.local. The
+// NODE_ENV check is inlined at build time, so production bundles drop these.
+const DEV_LOGIN =
+  process.env.NODE_ENV === "development"
+    ? {
+        email: process.env.NEXT_PUBLIC_DEV_LOGIN_EMAIL ?? "",
+        password: process.env.NEXT_PUBLIC_DEV_LOGIN_PASSWORD ?? "",
+      }
+    : { email: "", password: "" };
+
 function LoginCascade({
   open,
   onClose,
@@ -1225,8 +1235,8 @@ function LoginCascade({
   onClose: () => void;
   anchor: React.RefObject<HTMLButtonElement | null>;
 }) {
-  const [email, setEmail] = useState("");
-  const [pw, setPw] = useState("");
+  const [email, setEmail] = useState(DEV_LOGIN.email);
+  const [pw, setPw] = useState(DEV_LOGIN.password);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

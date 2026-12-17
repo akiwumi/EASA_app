@@ -9,6 +9,7 @@ export async function POST(request: Request) {
     flightbookId?: string | null;
     documentType?: string | null;
     includeAnswer?: boolean;
+    includeEurLex?: boolean;
   };
 
   const result = await runSearch({
@@ -18,6 +19,7 @@ export async function POST(request: Request) {
     flightbookId: body.flightbookId ?? null,
     documentType: body.documentType ?? null,
     includeAnswer: body.includeAnswer ?? true,
+    includeEurLex: body.includeEurLex ?? true,
   });
 
   if ("error" in result) {

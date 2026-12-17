@@ -1,48 +1,12 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import {
+  fetchSourceItems,
+  INGESTIBLE_SOURCE_TYPES,
+} from "../_shared/source-connectors.ts";
 
-/** Extract content of an XML tag, stripping CDATA wrappers. */
-function extractTag(xml: string, tag: string): string {
-  const re = new RegExp(
-    `<${tag}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tag}>`,
-    "i",
-  );
-  const m = xml.match(re);
-  return m ? m[1].trim() : "";
-}
-
-/** Parse RSS 2.0 <item> blocks with regex — works in Deno without DOMParser. */
-function parseRssItems(xmlText: string) {
-  const items: {
-    external_id: string;
-    title: string;
-    summary: string;
-    link: string;
-    category: string;
-    published_at: string | null;
-    raw_xml: string;
-  }[] = [];
-
-  const itemRe = /<item[\s>]([\s\S]*?)<\/item>/gi;
-  let m: RegExpExecArray | null;
-
-  while ((m = itemRe.exec(xmlText)) !== null) {
-    const block = m[1];
-    const title = extractTag(block, "title") || "Untitled";
-    const link = extractTag(block, "link");
-    const guid = extractTag(block, "guid") || link || crypto.randomUUID();
-    const summary = extractTag(block, "description") || extractTag(block, "summary");
-    const category = extractTag(block, "category") || "General";
-    const pubDate = extractTag(block, "pubDate") || extractTag(block, "dc:date") || extractTag(block, "published");
-    const publishedAt = pubDate ? (() => { try { return new Date(pubDate).toISOString(); } catch { return null; } })() : null;
-
-    if (title && (link || guid)) {
-      items.push({ external_id: guid, title, summary, link, category, published_at: publishedAt, raw_xml: m[0].slice(0, 2000) });
-    }
-  }
-
-  return items;
-}
+// Ingests every feed-like source (EASA RSS, EUR-Lex, Easy Access Rules XML
+// history, Airworthiness Directives, EASA E2) into rss_items.
 
 serve(async (request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -62,12 +26,12 @@ serve(async (request) => {
       ? payload.organizationId
       : null;
 
-  // Load all active RSS sources
+  // Load all active feed-like sources
   let sourcesQuery = supabase
     .from("sources")
-    .select("id, url, organization_id")
+    .select("id, url, type, organization_id")
     .eq("active", true)
-    .eq("type", "rss");
+    .in("type", INGESTIBLE_SOURCE_TYPES);
 
   if (organizationId) {
     sourcesQuery = sourcesQuery.or(`organization_id.eq.${organizationId},organization_id.is.null`);
@@ -84,33 +48,19 @@ serve(async (request) => {
 
   if (!sources || sources.length === 0) {
     return new Response(
-      JSON.stringify({ ok: true, count: 0, results: [], note: "No active RSS sources found in database." }),
+      JSON.stringify({ ok: true, count: 0, results: [], note: "No active sources found in database." }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   }
 
-  async function ingestSource(source: { id: string; url: string; organization_id: string | null }): Promise<{ feed: string; inserted: number; error: string | null }> {
-    // Validate URL before fetching — an invalid URL causes fetch() to throw
-    // "The string did not match the expected pattern" which is hard to debug.
-    try { new URL(source.url); } catch {
-      return { feed: source.url, inserted: 0, error: "Invalid feed URL — check Sources settings." };
-    }
+  const e2ApiToken = Deno.env.get("E2_API_TOKEN") ?? null;
 
+  async function ingestSource(source: { id: string; url: string; type: string; organization_id: string | null }): Promise<{ feed: string; type: string; inserted: number; error: string | null }> {
     try {
-      const response = await fetch(source.url, {
-        headers: { "User-Agent": "EASA-Compliance-Bot/1.0" },
-        signal: AbortSignal.timeout(15000),
-      });
-
-      if (!response.ok) {
-        return { feed: source.url, inserted: 0, error: `HTTP ${response.status}` };
-      }
-
-      const xmlText = await response.text();
-      const items = parseRssItems(xmlText);
+      const items = await fetchSourceItems(source, { e2ApiToken });
 
       if (items.length === 0) {
-        return { feed: source.url, inserted: 0, error: "No <item> elements found in feed" };
+        return { feed: source.url, type: source.type, inserted: 0, error: null };
       }
 
       const payload = items.map((item) => ({
@@ -124,12 +74,13 @@ serve(async (request) => {
         .upsert(payload, { onConflict: "source_id,external_id,organization_id" });
 
       if (insertError) {
-        return { feed: source.url, inserted: 0, error: insertError.message };
+        return { feed: source.url, type: source.type, inserted: 0, error: insertError.message };
       }
-      return { feed: source.url, inserted: payload.length, error: null };
+      return { feed: source.url, type: source.type, inserted: payload.length, error: null };
     } catch (err) {
       return {
         feed: source.url,
+        type: source.type,
         inserted: 0,
         error: err instanceof Error ? err.message : "Unknown error",
       };

@@ -7,7 +7,21 @@ const EASA_FEED_LABELS: Record<string, string> = {
   "https://www.easa.europa.eu/newsroom-and-events/press-releases/feed.xml": "Press Releases",
   "https://www.easa.europa.eu/document-library/opinions/feed.xml": "Opinions",
   "https://www.easa.europa.eu/document-library/notices-of-proposed-amendment/feed.xml": "NPAs",
+  "https://publications.europa.eu/webapi/rdf/sparql": "EUR-Lex · EU aviation acts",
+  "https://www.easa.europa.eu/gcs/files/publication-history.xml": "Easy Access Rules · XML publication history",
+  "https://ad.easa.europa.eu/": "Airworthiness Directives",
 };
+
+export const SOURCE_TYPE_LABELS: Record<string, string> = {
+  rss: "RSS",
+  html: "HTML",
+  eurlex: "EUR-Lex",
+  ear_xml: "EAR XML",
+  easa_ad: "ADs",
+  easa_e2: "EASA E2",
+};
+
+export const ALLOWED_SOURCE_TYPES = Object.keys(SOURCE_TYPE_LABELS);
 
 function titleCase(value: string) {
   return value
@@ -16,9 +30,10 @@ function titleCase(value: string) {
     .trim();
 }
 
-export function sourceDisplayName(url: string) {
-  const known = EASA_FEED_LABELS[url];
+export function sourceDisplayName(url: string, type?: string | null) {
+  const known = EASA_FEED_LABELS[url] ?? EASA_FEED_LABELS[url.replace("://www.easa.europa.eu/en/", "://www.easa.europa.eu/")];
   if (known) return known;
+  if (type === "easa_e2") return "EASA E2 (ECCAIRS 2)";
 
   try {
     const parsed = new URL(url);

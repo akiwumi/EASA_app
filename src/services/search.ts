@@ -1,6 +1,9 @@
 import { generateGroundedSearchAnswer, type GroundedSearchSource } from "@/lib/ai/grounded-search";
 import { retrieveFlightbookChunks } from "@/lib/ai/retrieval";
 import { getOrgAccessContext, getSupabaseAdminClient } from "@/lib/supabase/access";
+import { searchEurLex, type EurLexSearchResult } from "@/lib/eurlex/search";
+
+export type { EurLexSearchResult };
 
 export type SearchFilterOption = {
   id: string;
@@ -24,6 +27,7 @@ export type SearchFiltersInput = {
   flightbookId?: string | null;
   documentType?: string | null;
   includeAnswer?: boolean;
+  includeEurLex?: boolean;
 };
 
 type LessonLink = {
@@ -81,6 +85,7 @@ export type SearchResponsePayload = {
   results: {
     manuals: ManualSearchResult[];
     approvedUpdates: ApprovedUpdateSearchResult[];
+    eurLex: EurLexSearchResult[];
   };
 };
 
@@ -584,13 +589,16 @@ export async function runSearch(filters: SearchFiltersInput): Promise<SearchResp
       },
       answer: { text: null, provider: null, citations: [] },
       warnings: ["Enter at least two characters to search stored manuals and approved updates."],
-      results: { manuals: [], approvedUpdates: [] },
+      results: { manuals: [], approvedUpdates: [], eurLex: [] },
     };
   }
 
-  const [manuals, approvedUpdates] = await Promise.all([
+  const [manuals, approvedUpdates, eurLexOutcome] = await Promise.all([
     searchManualSections(ctx.orgId, filters),
     searchApprovedUpdates(ctx.orgId, filters),
+    filters.includeEurLex === false
+      ? Promise.resolve({ results: [] as EurLexSearchResult[], warning: undefined })
+      : searchEurLex(query),
   ]);
 
   const citations: GroundedSearchSource[] = [
@@ -621,6 +629,9 @@ export async function runSearch(filters: SearchFiltersInput): Promise<SearchResp
   if ("warning" in answerResult && answerResult.warning) {
     warnings.push(answerResult.warning);
   }
+  if (eurLexOutcome.warning) {
+    warnings.push(eurLexOutcome.warning);
+  }
   if (!manuals.length && !approvedUpdates.length) {
     warnings.push("No stored manual sections or approved updates matched this query with the current filters.");
   }
@@ -642,6 +653,7 @@ export async function runSearch(filters: SearchFiltersInput): Promise<SearchResp
     results: {
       manuals,
       approvedUpdates,
+      eurLex: eurLexOutcome.results,
     },
   };
 }
