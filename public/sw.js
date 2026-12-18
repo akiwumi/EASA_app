@@ -7,7 +7,29 @@
  *  - API routes:     Network-only (no caching — data must be fresh)
  */
 
-const CACHE_VERSION = "fl-v1";
+// ─── Local development: remove ourselves ────────────────────────────────────
+// Dev chunk names are not content-hashed, so caching them serves stale
+// JavaScript after every code change. Browsers re-check this file on each
+// navigation, so a worker installed by an older session picks this up,
+// clears every cache, unregisters and reloads its open tabs.
+const IS_LOCAL_DEV = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
+
+if (IS_LOCAL_DEV) {
+  self.addEventListener("install", () => self.skipWaiting());
+  self.addEventListener("activate", (event) => {
+    event.waitUntil(
+      (async () => {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+        await self.registration.unregister();
+        const clients = await self.clients.matchAll({ type: "window" });
+        for (const client of clients) client.navigate(client.url);
+      })()
+    );
+  });
+}
+
+const CACHE_VERSION = "fl-v2";
 const STATIC_CACHE  = `${CACHE_VERSION}-static`;
 const PAGES_CACHE   = `${CACHE_VERSION}-pages`;
 const OFFLINE_URL   = "/offline.html";
@@ -23,6 +45,7 @@ const PRECACHE_PAGES = [
 
 // ─── Install ────────────────────────────────────────────────────────────────
 self.addEventListener("install", (event) => {
+  if (IS_LOCAL_DEV) return;
   event.waitUntil(
     (async () => {
       const pageCache = await caches.open(PAGES_CACHE);
@@ -37,6 +60,7 @@ self.addEventListener("install", (event) => {
 
 // ─── Activate ───────────────────────────────────────────────────────────────
 self.addEventListener("activate", (event) => {
+  if (IS_LOCAL_DEV) return;
   event.waitUntil(
     (async () => {
       // Delete caches from previous versions
@@ -53,6 +77,7 @@ self.addEventListener("activate", (event) => {
 
 // ─── Fetch ──────────────────────────────────────────────────────────────────
 self.addEventListener("fetch", (event) => {
+  if (IS_LOCAL_DEV) return; // never answer from cache in development
   const { request } = event;
   const url = new URL(request.url);
 
