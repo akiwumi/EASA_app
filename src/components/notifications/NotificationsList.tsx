@@ -16,21 +16,22 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import NotificationDetailModal from "@/components/notifications/NotificationDetailModal";
 import { parseNotificationRecord, type NotificationRecord as Notification } from "@/components/notifications/notification-record";
+import { couldNotLoad } from "@/lib/ui-copy";
 
 type ViewerRole = "admin" | "editor" | "viewer" | "instructor" | "student" | "compliance_manager";
 
 function NotificationIcon({ type }: { type: string }) {
   const cls = "shrink-0";
   if (type === "approved")
-    return <CheckCircle size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-accent-green)]`} />;
+    return <CheckCircle size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-ok)]`} />;
   if (type === "rejected")
-    return <XCircle size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-accent-pink)]`} />;
+    return <XCircle size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-danger)]`} />;
   if (type === "rollback")
-    return <RotateCcw size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-accent-orange)]`} />;
+    return <RotateCcw size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-warn)]`} />;
   if (type === "revision_requested")
-    return <AlertCircle size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-accent-yellow)]`} />;
+    return <AlertCircle size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-warn)]`} />;
   if (type === "pending" || type === "new_change" || type === "approval_needed")
-    return <Clock size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-accent-blue)]`} />;
+    return <Clock size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-accent)]`} />;
   return <Bell size={18} strokeWidth={1.75} className={`${cls} text-[var(--easa-color-text-muted)]`} />;
 }
 
@@ -53,29 +54,29 @@ function relativeTime(iso: string): string {
 function roleCopy(role: ViewerRole) {
   if (role === "student") {
     return {
-      subtitle: "Reading assignments, acknowledgements, and approved changes relevant to you.",
-      emptyTitle: "No student notifications yet",
-      emptyBody: "You will see assigned reading and actions that need your acknowledgement here.",
+      subtitle: "Reading you have been given and changes to the manuals you study.",
+      emptyTitle: "Nothing new",
+      emptyBody: "When your school gives you reading or changes a manual you use, you will hear about it here. Your current reading is in My reading.",
     };
   }
   if (role === "instructor") {
     return {
-      subtitle: "Training actions, sign-offs, and compliance updates connected to your workload.",
-      emptyTitle: "No instructor notifications yet",
-      emptyBody: "You will see sign-off requests, reading distribution, and compliance alerts here.",
+      subtitle: "Sign-offs, reading and manual changes that affect your students.",
+      emptyTitle: "Nothing new",
+      emptyBody: "Sign-off requests and changes to the manuals you teach from will show here. Your own reading is in My reading.",
     };
   }
   if (role === "compliance_manager" || role === "admin" || role === "editor") {
     return {
-      subtitle: "Approvals, critical changes, and distribution actions for the organisation.",
-      emptyTitle: "No compliance notifications yet",
-      emptyBody: "You will see critical changes, approval requests, and update outcomes here.",
+      subtitle: "Decisions on review items, new EASA checks and what happened to them.",
+      emptyTitle: "Nothing new",
+      emptyBody: "After each EASA check, and whenever someone approves or rejects a change, you will hear about it here. Items waiting for you are in the Inbox.",
     };
   }
   return {
-    subtitle: "Notifications relevant to your current organisation role.",
-    emptyTitle: "No notifications yet",
-    emptyBody: "You will see updates that matter to your role here.",
+    subtitle: "Changes to your school's manuals.",
+    emptyTitle: "Nothing new",
+    emptyBody: "When a manual you can read changes, you will hear about it here.",
   };
 }
 
@@ -95,7 +96,7 @@ export default function NotificationsList({ role = "viewer" }: { role?: ViewerRo
     setError(null);
     const res = await fetch("/api/notifications");
     if (!res.ok) {
-      setError("Failed to load notifications");
+      setError(couldNotLoad("your notifications"));
       setLoading(false);
       return;
     }
@@ -228,10 +229,10 @@ export default function NotificationsList({ role = "viewer" }: { role?: ViewerRo
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">
+          <h1 className="easa-page-title">
             Notifications
             {unreadCount > 0 && (
-              <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--easa-color-accent-pink)] px-1.5 text-xs font-semibold text-white">
+              <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--easa-color-accent)] px-1.5 text-xs font-semibold text-[var(--easa-color-on-accent)]">
                 {unreadCount}
               </span>
             )}
@@ -258,7 +259,7 @@ export default function NotificationsList({ role = "viewer" }: { role?: ViewerRo
               type="button"
               title="Delete all"
               aria-label="Delete all notifications"
-              className="easa-icon-btn text-[var(--easa-color-accent-pink)] hover:text-[var(--easa-color-accent-pink)]"
+              className="easa-icon-btn hover:text-[var(--easa-color-danger)]"
               disabled={deletingAll}
               onClick={deleteAll}
             >
@@ -275,7 +276,7 @@ export default function NotificationsList({ role = "viewer" }: { role?: ViewerRo
         </div>
       ) : error ? (
         <div className="easa-card p-6">
-          <p className="text-sm text-[var(--easa-color-accent-pink)]">{error}</p>
+          <p className="text-sm text-[var(--easa-color-danger)]">{error}</p>
         </div>
       ) : notifications.length === 0 ? (
         <div className="easa-card p-10 text-center">
@@ -298,7 +299,7 @@ export default function NotificationsList({ role = "viewer" }: { role?: ViewerRo
                 className={`group flex items-start gap-3 px-5 py-4 transition hover:bg-[var(--easa-color-surface-2)] ${
                   n.read
                     ? ""
-                    : "bg-[color-mix(in_srgb,var(--easa-color-accent-blue)_5%,transparent)]"
+                    : "bg-[color-mix(in_srgb,var(--easa-color-accent)_5%,transparent)]"
                 }`}
               >
                 <button
@@ -333,7 +334,7 @@ export default function NotificationsList({ role = "viewer" }: { role?: ViewerRo
                   )}
                   <button
                     type="button"
-                    className="rounded p-1 text-[var(--easa-color-text-muted)] opacity-0 transition hover:text-[var(--easa-color-accent-pink)] group-hover:opacity-100"
+                    className="rounded p-1 text-[var(--easa-color-text-muted)] opacity-0 transition hover:text-[var(--easa-color-danger)] group-hover:opacity-100"
                     onClick={() => deleteNotification(n.id)}
                     aria-label="Delete notification"
                   >

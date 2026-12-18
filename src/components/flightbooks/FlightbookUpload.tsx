@@ -65,7 +65,7 @@ export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
       if (!isSupportedFile(f)) { bad.push(f.name); continue; }
       valid.push({ id: fileId(), file: f, docName: guessName(f), docType: "OM-A", status: "pending" });
     }
-    if (bad.length) setGlobalError(`Unsupported file${bad.length > 1 ? "s" : ""}: ${bad.join(", ")}`);
+    if (bad.length) setGlobalError(`We cannot read ${bad.join(", ")}. Use PDF, Word, text, Markdown or JSON.`);
     else setGlobalError(null);
     if (valid.length) setQueue((prev) => [...prev, ...valid]);
   }, []);
@@ -151,9 +151,9 @@ export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
   return (
     <div className="space-y-6 max-w-xl">
       <div>
-        <h1 className="text-xl font-semibold">Upload flight books</h1>
+        <h1 className="easa-page-title">Upload a manual</h1>
         <p className="mt-1 text-sm text-[var(--easa-color-text-muted)]">
-          Drop one or more files — PDF, DOC, DOCX, TXT, MD, or JSON. Each book is parsed into sections and indexed for AI regulation comparison.
+          Drop one or more files: PDF, Word, text, Markdown or JSON. Each manual is split into sections so new EASA updates can be matched against it.
         </p>
       </div>
 
@@ -161,7 +161,7 @@ export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
       <div
         role="button"
         tabIndex={0}
-        aria-label="Choose or drop flight book files"
+        aria-label="Choose or drop manual files"
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inputRef.current?.click(); } }}
         onDragEnter={onDragOver}
@@ -170,16 +170,16 @@ export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
         onDrop={onDrop}
         className={`rounded-[20px] border-2 border-dashed p-8 text-center transition cursor-pointer ${
           dragActive
-            ? "border-[var(--easa-color-brand-primary)] bg-[color-mix(in_srgb,var(--easa-color-brand-primary)_6%,transparent)]"
-            : "border-[var(--easa-color-border)] bg-white hover:border-[var(--easa-color-brand-primary)] hover:bg-[var(--easa-color-surface-2)]"
+            ? "border-[var(--easa-color-accent)] bg-[color-mix(in_srgb,var(--easa-color-accent)_6%,transparent)]"
+            : "border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] hover:border-[var(--easa-color-accent)] hover:bg-[var(--easa-color-surface-2)]"
         }`}
       >
-        <Upload className="mx-auto text-[var(--easa-color-brand-primary)]" size={28} strokeWidth={1.5} />
+        <Upload className="mx-auto text-[var(--easa-color-accent)]" size={28} strokeWidth={1.5} />
         <p className="mt-3 text-sm font-semibold text-[var(--easa-color-text-primary)]">
-          {dragActive ? "Drop to add files" : "Drag and drop flight books here"}
+          {dragActive ? "Drop to add files" : "Drag and drop manuals here"}
         </p>
         <p className="mt-1 text-xs text-[var(--easa-color-text-muted)]">
-          or click to browse — you can select multiple files at once
+          or click to choose. You can pick several files at once.
         </p>
         <p className="mt-2 text-[10px] text-[var(--easa-color-text-muted)] uppercase tracking-wide">
           PDF · DOC · DOCX · TXT · MD · JSON
@@ -195,7 +195,7 @@ export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
       />
 
       {globalError && (
-        <div className="easa-card p-3 flex items-center gap-2 text-[var(--easa-color-accent-pink)]">
+        <div className="easa-card p-3 flex items-center gap-2 text-[var(--easa-color-danger)]">
           <AlertCircle size={15} strokeWidth={1.75} />
           <span className="text-sm">{globalError}</span>
         </div>
@@ -221,10 +221,10 @@ export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
                 <div className="flex items-start gap-3">
                   {/* Status icon */}
                   <div className="mt-0.5 shrink-0">
-                    {item.status === "done" && <CheckCircle size={16} strokeWidth={1.75} className="text-[var(--easa-color-accent-green)]" />}
-                    {item.status === "error" && <AlertCircle size={16} strokeWidth={1.75} className="text-[var(--easa-color-accent-pink)]" />}
+                    {item.status === "done" && <CheckCircle size={16} strokeWidth={1.75} className="text-[var(--easa-color-ok)]" />}
+                    {item.status === "error" && <AlertCircle size={16} strokeWidth={1.75} className="text-[var(--easa-color-danger)]" />}
                     {item.status === "uploading" && (
-                      <span className="inline-block h-4 w-4 rounded-full border-2 border-[var(--easa-color-brand-primary)] border-t-transparent animate-spin" />
+                      <span className="inline-block h-4 w-4 rounded-full border-2 border-[var(--easa-color-accent)] border-t-transparent animate-spin" />
                     )}
                     {item.status === "pending" && <FileText size={16} strokeWidth={1.75} className="text-[var(--easa-color-text-muted)]" />}
                   </div>
@@ -252,11 +252,11 @@ export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
                         </select>
                       </div>
                     ) : item.status === "done" ? (
-                      <p className="text-xs font-medium text-[var(--easa-color-accent-green)]">
+                      <p className="text-xs font-medium text-[var(--easa-color-ok)]">
                         {item.sectionsImported} section{item.sectionsImported !== 1 ? "s" : ""} imported — {item.docName}
                       </p>
                     ) : (
-                      <p className="text-xs text-[var(--easa-color-accent-pink)]">{item.error}</p>
+                      <p className="text-xs text-[var(--easa-color-danger)]">{item.error}</p>
                     )}
                   </div>
 
@@ -264,7 +264,7 @@ export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
                   {item.status === "pending" && (
                     <button
                       onClick={() => removeFile(item.id)}
-                      className="shrink-0 rounded p-1 text-[var(--easa-color-text-muted)] hover:text-[var(--easa-color-accent-pink)] transition"
+                      className="shrink-0 rounded p-1 text-[var(--easa-color-text-muted)] hover:text-[var(--easa-color-danger)] transition"
                       aria-label="Remove file"
                     >
                       <X size={14} strokeWidth={2} />
@@ -386,7 +386,7 @@ export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
         <p>
           <strong className="text-[var(--easa-color-text-secondary)]">JSON</strong>
           {": "}use the{" "}
-          <a className="text-[var(--easa-color-accent-blue)] underline" href="/fixtures/flightbooks/sample-import.json" target="_blank" rel="noopener noreferrer">
+          <a className="text-[var(--easa-color-accent)] underline" href="/fixtures/flightbooks/sample-import.json" target="_blank" rel="noopener noreferrer">
             sample-import.json
           </a>
           {" "}fixture format

@@ -48,7 +48,7 @@ export default function SchoolSwitcher() {
   return (
     <select
       onChange={handleChange}
-      className="mt-1 w-full rounded-lg border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] px-2 py-1 text-sm text-[var(--easa-color-text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--easa-color-brand-primary)]"
+      className="mt-1 w-full rounded-lg border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] px-2 py-1 text-sm text-[var(--easa-color-text-secondary)] focus:outline-none focus:ring-1 focus:ring-[var(--easa-color-accent)]"
       aria-label="Switch school"
     >
       {memberships.map((m) => (

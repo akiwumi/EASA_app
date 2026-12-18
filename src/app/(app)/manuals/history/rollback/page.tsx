@@ -2,6 +2,7 @@ import { History, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import RollbackCalendar, { type RollbackVersionRow } from "@/components/history/RollbackCalendar";
 import { getOptionalSupabaseAdminClient, getOrgAccessContext } from "@/lib/supabase/access";
+import { HISTORY } from "@/lib/ui-copy";
 
 function isMissingSchemaError(error: { code?: string | null; message?: string | null }) {
   return (
@@ -105,10 +106,8 @@ export default async function RollbackPage() {
               <RotateCcw size={20} strokeWidth={1.75} className="text-[var(--easa-color-text-muted)]" />
             </div>
             <div>
-              <h1 className="text-xl font-semibold">Rollback calendar</h1>
-              <p className="mt-0.5 text-sm text-[var(--easa-color-text-muted)]">
-                Select a date to see every version snapshot taken that day and roll back any section.
-              </p>
+              <h1 className="easa-page-title">{HISTORY.calendarTitle}</h1>
+              <p className="mt-1 text-sm text-[var(--easa-color-text-muted)]">{HISTORY.calendarSubtitle}</p>
             </div>
           </div>
           <Link
@@ -116,13 +115,13 @@ export default async function RollbackPage() {
             className="easa-btn secondary flex items-center gap-2 text-sm"
           >
             <History size={15} strokeWidth={1.75} />
-            Full history
+            List view
           </Link>
         </div>
 
         {!isAdmin && (
-          <p className="mt-4 rounded-xl border border-[var(--easa-color-accent-orange)] bg-[color-mix(in_srgb,var(--easa-color-accent-orange)_8%,transparent)] px-4 py-2.5 text-xs text-[var(--easa-color-accent-orange)]">
-            You have view-only access. Only admins and compliance managers can perform rollbacks.
+          <p className="mt-4 rounded-xl bg-[var(--easa-color-surface-2)] px-4 py-2.5 text-xs text-[var(--easa-color-text-secondary)]">
+            {HISTORY.readOnly}
           </p>
         )}
       </div>

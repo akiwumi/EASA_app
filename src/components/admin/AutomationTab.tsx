@@ -291,8 +291,8 @@ export default function AutomationTab() {
             <p
               className={`text-sm ${
                 message.ok
-                  ? "text-[var(--easa-color-accent-green)]"
-                  : "text-[var(--easa-color-accent-pink)]"
+                  ? "text-[var(--easa-color-ok)]"
+                  : "text-[var(--easa-color-danger)]"
               }`}
             >
               {message.text}

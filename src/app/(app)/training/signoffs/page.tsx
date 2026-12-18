@@ -11,7 +11,7 @@ export default async function TrainingSignoffsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Training sign-offs</h1>
+        <h1 className="easa-page-title">Training sign-offs</h1>
         <p className="mt-1 text-sm text-[var(--easa-color-text-muted)]">
           {ctx.role === "student"
             ? "See the lesson sign-offs linked to your training record."
@@ -23,8 +23,8 @@ export default async function TrainingSignoffsPage() {
 
       {!data.schemaReady ? (
         <div className="easa-card p-6">
-          <p className="text-sm text-[var(--easa-color-accent-pink)]">
-            Training tables are not available yet. Apply the Phase 3 Supabase migrations first.
+          <p className="text-sm text-[var(--easa-color-danger)]">
+            Training is not switched on for your school yet. Contact us and we will set it up.
           </p>
         </div>
       ) : (

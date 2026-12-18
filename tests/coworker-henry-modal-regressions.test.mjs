@@ -24,7 +24,7 @@ test("Henry modal supports saved desktop drag and resize", () => {
 
 test("Henry modal uses dashboard-style controls and mobile full-screen layout", () => {
   assert.match(modal, /lg:rounded-\[30px\]/);
-  assert.match(modal, /bg-\[var\(--easa-color-brand-light\)\]/);
+  assert.match(modal, /bg-\[var\(--easa-color-accent-soft\)\]/);
   assert.match(modal, /bg-\[var\(--easa-color-surface-2\)\]/);
   assert.match(modal, /aria-label="Open Henry archive"/);
   assert.match(modal, /aria-label="Resize Henry"/);

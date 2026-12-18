@@ -112,7 +112,7 @@ function NavLink({ item, pathname, onNavigate }: { item: NavItem; pathname: stri
       <Icon size={17} strokeWidth={active ? 2.2 : 1.8} className="shrink-0" />
       <span className="flex-1">{item.label}</span>
       {item.badge ? (
-        <span className="min-w-5 rounded-full bg-[var(--easa-color-accent)] px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-white">
+        <span className="min-w-5 rounded-full bg-[var(--easa-color-accent)] px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-[var(--easa-color-on-accent)]">
           {item.badge > 99 ? "99+" : item.badge}
         </span>
       ) : null}
@@ -302,7 +302,7 @@ function AppShellContent({ organizationName, logoUrl, role, children }: AppShell
         <ChevronsUpDown size={14} className="shrink-0 text-[var(--easa-color-text-muted)]" />
       </button>
       {userMenuOpen ? (
-        <div role="menu" className="absolute bottom-full left-0 right-0 mb-2 rounded-xl border border-[var(--easa-color-border)] bg-white p-1 shadow-[var(--easa-shadow-2)]">
+        <div role="menu" className="absolute bottom-full left-0 right-0 mb-2 rounded-xl border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] p-1 shadow-[var(--easa-shadow-2)]">
           {[
             { href: "/profile", label: NAV.profile, icon: User },
             { href: "/help", label: NAV.help, icon: HelpCircle },
@@ -360,7 +360,7 @@ function AppShellContent({ organizationName, logoUrl, role, children }: AppShell
   return (
     <div className="easa-quicken-app relative min-h-screen overflow-x-clip bg-[var(--easa-color-bg)]">
       {/* ─── Desktop sidebar ─────────────────────────────────────── */}
-      <aside className="fixed inset-y-0 left-0 z-50 hidden w-[232px] flex-col border-r border-[var(--easa-color-border)] bg-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-50 hidden w-[232px] flex-col border-r border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] lg:flex">
         <div className="px-3 pb-2 pt-4">
           {brand}
           <SchoolSwitcher />
@@ -372,7 +372,7 @@ function AppShellContent({ organizationName, logoUrl, role, children }: AppShell
       </aside>
 
       {/* ─── Top bar: search and notifications ───────────────────── */}
-      <header className="sticky top-0 z-40 border-b border-[var(--easa-color-border)] bg-white/95 backdrop-blur lg:ml-[232px]">
+      <header className="sticky top-0 z-40 border-b border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)]/95 backdrop-blur lg:ml-[232px]">
         <div className="flex h-14 items-center gap-2 px-4 pr-16 lg:px-8 lg:pr-24">
           <button
             aria-expanded={mobileOpen}
@@ -407,7 +407,7 @@ function AppShellContent({ organizationName, logoUrl, role, children }: AppShell
 
         {/* Mobile menu */}
         {mobileOpen ? (
-          <div className="border-t border-[var(--easa-color-border)] bg-white px-3 pb-4 pt-3 lg:hidden">
+          <div className="border-t border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] px-3 pb-4 pt-3 lg:hidden">
             <nav aria-label="Main">{navBody(closeMobile)}</nav>
             <div className="mt-3 border-t border-[var(--easa-color-border)] pt-3">{userMenu}</div>
           </div>

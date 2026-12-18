@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { couldNot, couldNotLoad } from "@/lib/ui-copy";
 
 type ScopePart = {
   id: string;
@@ -45,7 +46,7 @@ export default function RegulatoryScopeSettings() {
           items?: Array<{ id: string; filter_type?: string | null; filter_value?: string | null }>;
           error?: string;
         };
-        if (!response.ok) throw new Error(payload.error ?? "Failed to load regulatory scope.");
+        if (!response.ok) throw new Error(payload.error ?? couldNotLoad("your Parts"));
 
         const excluded = new Set(
           (payload.items ?? [])
@@ -61,7 +62,7 @@ export default function RegulatoryScopeSettings() {
         setIncluded(nextIncluded);
         setInitialIncluded(new Set(nextIncluded));
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Failed to load regulatory scope.");
+        setError(loadError instanceof Error ? loadError.message : couldNotLoad("your Parts"));
       } finally {
         setLoading(false);
       }
@@ -88,7 +89,7 @@ export default function RegulatoryScopeSettings() {
         items?: Array<{ id: string; filter_type?: string | null; filter_value?: string | null }>;
         error?: string;
       };
-      if (!currentResponse.ok) throw new Error(currentPayload.error ?? "Failed to read scope filters.");
+      if (!currentResponse.ok) throw new Error(currentPayload.error ?? couldNotLoad("your Parts"));
 
       const existingRegPartFilters = (currentPayload.items ?? []).filter(
         (item) => String(item.filter_type ?? "").toLowerCase() === "reg_part",
@@ -127,7 +128,7 @@ export default function RegulatoryScopeSettings() {
       setInitialIncluded(new Set(includedNow));
       setMessage("Regulatory scope saved. Future scans will respect these exclusions.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Failed to save regulatory scope.");
+      setError(saveError instanceof Error ? saveError.message : couldNot("save your Parts"));
     } finally {
       setSaving(false);
     }
@@ -182,8 +183,8 @@ export default function RegulatoryScopeSettings() {
         >
           {saving ? "Saving…" : "Save scope"}
         </button>
-        {message ? <span className="text-sm text-[var(--easa-color-accent-green)]">{message}</span> : null}
-        {error ? <span className="text-sm text-[var(--easa-color-accent-pink)]">{error}</span> : null}
+        {message ? <span className="text-sm text-[var(--easa-color-ok)]">{message}</span> : null}
+        {error ? <span className="text-sm text-[var(--easa-color-danger)]">{error}</span> : null}
       </div>
     </section>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2, ToggleLeft, ToggleRight, Rss } from "lucide-react";
 import { SOURCE_TYPE_LABELS } from "@/lib/source-labels";
+import { couldNot } from "@/lib/ui-copy";
 
 const SOURCE_TYPE_HINTS: Record<string, { placeholder: string; help: string }> = {
   rss: { placeholder: "https://www.easa.europa.eu/en/document-library/regulations/feed.xml", help: "An RSS 2.0 feed." },
@@ -57,7 +58,7 @@ export default function SourcesTab() {
       setSeedMsg(`Added ${json.inserted?.length ?? 0} new feed(s), removed dead URLs.`);
       await load();
     } else {
-      setSeedMsg("Failed to seed defaults.");
+      setSeedMsg(couldNot("add the default EASA sources"));
     }
     setSeeding(false);
   }
@@ -73,7 +74,7 @@ export default function SourcesTab() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json.error ?? "Failed to add source");
+      setError(couldNot("add the source", json.error));
     } else {
       setNewUrl("");
       await load();
@@ -133,7 +134,7 @@ export default function SourcesTab() {
         {SOURCE_TYPE_HINTS[newType] && (
           <p className="text-xs text-[var(--easa-color-text-muted)]">{SOURCE_TYPE_HINTS[newType].help}</p>
         )}
-        {error && <p className="text-xs text-[var(--easa-color-accent-pink)]">{error}</p>}
+        {error && <p className="text-xs text-[var(--easa-color-danger)]">{error}</p>}
       </div>
 
       {/* Default EASA feeds */}
@@ -143,7 +144,7 @@ export default function SourcesTab() {
           <p className="text-xs text-[var(--easa-color-text-muted)]">
             Replaces any dead URLs with the current EASA feeds, plus EUR-Lex, the Easy Access Rules XML history and Airworthiness Directives.
           </p>
-          {seedMsg && <p className="mt-1 text-xs text-[var(--easa-color-accent-green)]">{seedMsg}</p>}
+          {seedMsg && <p className="mt-1 text-xs text-[var(--easa-color-ok)]">{seedMsg}</p>}
         </div>
         <button
           className="easa-btn secondary shrink-0 flex items-center gap-1.5"
@@ -166,33 +167,33 @@ export default function SourcesTab() {
             <div key={s.id} className={`flex items-center gap-3 px-4 py-3 transition ${s.active ? "" : "opacity-50"}`}>
               <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${
                 s.active
-                  ? "bg-[var(--easa-color-accent-orange)]/15"
+                  ? "bg-[var(--easa-color-ok-soft)]"
                   : "bg-[var(--easa-color-surface-2)]"
               }`}>
                 <Rss
                   size={14}
                   strokeWidth={1.75}
-                  className={s.active ? "text-[var(--easa-color-accent-orange)]" : "text-[var(--easa-color-text-muted)]"}
+                  className={s.active ? "text-[var(--easa-color-ok)]" : "text-[var(--easa-color-text-muted)]"}
                 />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="truncate text-sm font-medium">{s.name}</p>
                   {s.shared && (
-                    <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium bg-[var(--easa-color-accent-blue)]/15 text-[var(--easa-color-accent-blue)]">
+                    <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium bg-[var(--easa-color-accent-soft)] text-[var(--easa-color-accent)]">
                       Built-in
                     </span>
                   )}
                 </div>
                 <p className="text-xs uppercase text-[var(--easa-color-text-muted)]">
-                  {SOURCE_TYPE_LABELS[s.type] ?? s.type} · {s.active ? <span className="text-[var(--easa-color-accent-green)]">Active</span> : <span>Inactive</span>}
+                  {SOURCE_TYPE_LABELS[s.type] ?? s.type} · {s.active ? <span className="text-[var(--easa-color-ok)]">Active</span> : <span>Inactive</span>}
                 </p>
               </div>
               {s.shared ? (
                 <span
                   className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${
                     s.active
-                      ? "bg-[color-mix(in_srgb,var(--easa-color-accent-green)_14%,transparent)] text-[var(--easa-color-accent-green)]"
+                      ? "bg-[color-mix(in_srgb,var(--easa-color-ok)_14%,transparent)] text-[var(--easa-color-ok)]"
                       : "bg-[var(--easa-color-surface-2)] text-[var(--easa-color-text-muted)]"
                   }`}
                   title="Built-in feeds are always active and cannot be removed"
@@ -207,12 +208,12 @@ export default function SourcesTab() {
                     onClick={() => toggleActive(s.id, s.active)}
                   >
                     {s.active
-                      ? <ToggleRight size={22} strokeWidth={1.75} className="text-[var(--easa-color-accent-green)]" />
+                      ? <ToggleRight size={22} strokeWidth={1.75} className="text-[var(--easa-color-ok)]" />
                       : <ToggleLeft size={22} strokeWidth={1.75} className="text-[var(--easa-color-text-muted)]" />
                     }
                   </button>
                   <button
-                    className="shrink-0 text-[var(--easa-color-text-muted)] hover:text-[var(--easa-color-accent-pink)] transition"
+                    className="shrink-0 text-[var(--easa-color-text-muted)] hover:text-[var(--easa-color-danger)] transition"
                     title="Remove feed"
                     onClick={() => remove(s.id)}
                   >

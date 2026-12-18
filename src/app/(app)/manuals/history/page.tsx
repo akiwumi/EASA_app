@@ -2,6 +2,7 @@ import { History, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import HistoryClient, { type VersionRow } from "@/components/history/HistoryClient";
 import { getOptionalSupabaseAdminClient, getOrgAccessContext } from "@/lib/supabase/access";
+import { HISTORY, couldNotLoad } from "@/lib/ui-copy";
 
 function isMissingSchemaError(error: { code?: string | null; message?: string | null }) {
   return (
@@ -27,22 +28,15 @@ export default async function HistoryPage() {
               <History size={20} strokeWidth={1.75} className="text-[var(--easa-color-text-muted)]" />
             </div>
             <div>
-              <h1 className="text-xl font-semibold">Time machine</h1>
-              <p className="mt-0.5 text-sm text-[var(--easa-color-text-muted)]">
-                Browse every retained version by date, compare changes, and roll back a manual section to a specific earlier state.
-              </p>
-              <p className="mt-1 text-xs text-[var(--easa-color-text-muted)]">
-                Every AI-assisted update, manual edit, approval, and rollback remains traceable.
-              </p>
+              <h1 className="easa-page-title">{HISTORY.title}</h1>
+              <p className="mt-1 text-sm text-[var(--easa-color-text-muted)]">{HISTORY.subtitle}</p>
             </div>
           </div>
         </div>
 
         <div className="easa-card p-10 text-center">
-          <p className="text-sm font-medium">No version history found</p>
-          <p className="mt-1 text-xs text-[var(--easa-color-text-muted)]">
-            Versions are created when flight book sections are edited or AI updates are approved.
-          </p>
+          <p className="text-sm font-medium">No changes yet</p>
+          <p className="mt-1 text-xs text-[var(--easa-color-text-muted)]">{HISTORY.howVersionsAreMade}</p>
         </div>
       </div>
     );
@@ -59,10 +53,7 @@ export default async function HistoryPage() {
   } else {
     return (
       <div className="easa-card p-10 text-center">
-        <p className="text-sm font-medium">No organisation found</p>
-        <p className="mt-1 text-xs text-[var(--easa-color-text-muted)]">
-          Complete your account setup to access version history.
-        </p>
+        <p className="text-sm font-medium">{HISTORY.noSchool}</p>
       </div>
     );
   }
@@ -173,13 +164,8 @@ export default async function HistoryPage() {
               <History size={20} strokeWidth={1.75} className="text-[var(--easa-color-text-muted)]" />
             </div>
             <div>
-              <h1 className="text-xl font-semibold">Time machine</h1>
-              <p className="mt-0.5 text-sm text-[var(--easa-color-text-muted)]">
-                Browse every retained version by date, compare changes, and roll back a manual section to a specific earlier state.
-              </p>
-              <p className="mt-1 text-xs text-[var(--easa-color-text-muted)]">
-                Every AI-assisted update, manual edit, approval, and rollback remains traceable.
-              </p>
+              <h1 className="easa-page-title">{HISTORY.title}</h1>
+              <p className="mt-1 text-sm text-[var(--easa-color-text-muted)]">{HISTORY.subtitle}</p>
             </div>
           </div>
           <Link
@@ -187,15 +173,15 @@ export default async function HistoryPage() {
             className="easa-btn secondary flex items-center gap-2 text-sm"
           >
             <RotateCcw size={15} strokeWidth={1.75} />
-            Rollback calendar
+            {HISTORY.calendarLink}
           </Link>
         </div>
       </div>
 
       {loadError && (
         <div className="easa-card p-6">
-          <p className="text-sm text-[var(--easa-color-accent-pink)]">
-            Failed to load version history. Please try again.
+          <p className="text-sm text-[var(--easa-color-danger)]">
+            {couldNotLoad("the history")}
           </p>
         </div>
       )}
@@ -204,25 +190,22 @@ export default async function HistoryPage() {
         <div className="easa-card p-10 text-center space-y-2">
           {(bookCount ?? 0) === 0 ? (
             <>
-              <p className="text-sm font-medium">No flight books uploaded yet</p>
-              <p className="text-xs text-[var(--easa-color-text-muted)]">
-                Upload a flight book to start tracking version history.
-              </p>
+              <p className="text-sm font-medium">{HISTORY.emptyNoManuals}</p>
+              <p className="text-xs text-[var(--easa-color-text-muted)]">{HISTORY.emptyNoManualsHint}</p>
+              <Link href="/manuals/upload" className="easa-btn primary mt-2 inline-flex text-sm">
+                Upload a manual
+              </Link>
             </>
           ) : (sectionCount ?? 0) === 0 ? (
             <>
-              <p className="text-sm font-medium">Flight books found but no sections</p>
-              <p className="text-xs text-[var(--easa-color-text-muted)]">
-                Sections are created when a flight book is parsed during upload. Try re-uploading.
-              </p>
+              <p className="text-sm font-medium">{HISTORY.emptyNoSections}</p>
+              <p className="text-xs text-[var(--easa-color-text-muted)]">{HISTORY.emptyNoSectionsHint}</p>
             </>
           ) : (
             <>
-              <p className="text-sm font-medium">No version history yet</p>
+              <p className="text-sm font-medium">No changes yet</p>
               <p className="text-xs text-[var(--easa-color-text-muted)]">
-                Versions are created when sections are edited or AI updates are approved.
-                If you expect history here, run the repair script from the Supabase SQL Editor.
-                See the Multi-School Diagnostics section in SUPABASE_SQL_NOVICE_GUIDE.md.
+                {HISTORY.howVersionsAreMade} Approve an item in the Inbox and it will show here.
               </p>
             </>
           )}

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
+import { couldNot } from "@/lib/ui-copy";
 
 type Props = {
   id: string;
@@ -31,7 +32,7 @@ export default function DeleteFlightbookButton({ id, name, compact = false, redi
 
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
-        throw new Error(payload.error ?? "Failed to delete flight book.");
+        throw new Error(couldNot("delete the manual", payload.error));
       }
 
       if (redirectTo) {
@@ -40,7 +41,7 @@ export default function DeleteFlightbookButton({ id, name, compact = false, redi
         router.refresh();
       }
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Failed to delete flight book.");
+      window.alert(error instanceof Error ? error.message : couldNot("delete the manual"));
     } finally {
       setBusy(false);
     }
@@ -51,7 +52,7 @@ export default function DeleteFlightbookButton({ id, name, compact = false, redi
       type="button"
       className={
         compact
-          ? "rounded-lg p-2 text-[var(--easa-color-text-muted)] transition hover:bg-[var(--easa-color-surface-2)] hover:text-[var(--easa-color-accent-pink)]"
+          ? "rounded-lg p-2 text-[var(--easa-color-text-muted)] transition hover:bg-[var(--easa-color-surface-2)] hover:text-[var(--easa-color-danger)]"
           : "easa-btn secondary flex items-center gap-2 text-sm"
       }
       title="Delete flight book"

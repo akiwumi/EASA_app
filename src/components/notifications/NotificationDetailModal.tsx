@@ -39,7 +39,7 @@ export default function NotificationDetailModal({
   onOpenRelated,
 }: NotificationDetailModalProps) {
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[var(--easa-color-overlay)] p-4" onClick={onClose}>
       <section
         role="dialog"
         aria-modal="true"
@@ -57,7 +57,7 @@ export default function NotificationDetailModal({
                 {formatDateTime(notification.created_at)}
               </span>
               {!notification.read && (
-                <span className="rounded-full bg-[color-mix(in_srgb,var(--easa-color-accent-blue)_12%,transparent)] px-2 py-0.5 text-xs font-semibold text-[var(--easa-color-accent-blue)]">
+                <span className="rounded-full bg-[color-mix(in_srgb,var(--easa-color-accent)_12%,transparent)] px-2 py-0.5 text-xs font-semibold text-[var(--easa-color-accent)]">
                   Unread
                 </span>
               )}

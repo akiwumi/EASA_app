@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { TrainingProgrammeRow } from "@/services/training";
+import { couldNot } from "@/lib/ui-copy";
 
 export default function ProgrammesClient({
   programmes,
@@ -32,7 +33,7 @@ export default function ProgrammesClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      setMessage(`Error: ${json.error ?? "Failed to create programme"}`);
+      setMessage(couldNot("create the programme", json.error));
       setSaving(false);
       return;
     }
@@ -68,7 +69,7 @@ export default function ProgrammesClient({
             <button className="easa-btn primary" disabled={saving || !name.trim()} onClick={createProgramme}>
               {saving ? "Creating…" : "Create programme"}
             </button>
-            {message && <p className="text-sm text-[var(--easa-color-accent-pink)]">{message}</p>}
+            {message && <p className="text-sm text-[var(--easa-color-danger)]">{message}</p>}
           </div>
         </div>
       )}

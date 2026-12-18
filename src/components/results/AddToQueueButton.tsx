@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, CheckCircle } from "lucide-react";
+import { couldNot } from "@/lib/ui-copy";
 
 export default function AddToQueueButton({ findingId }: { findingId: string }) {
   const [state, setState] = useState<"idle" | "loading" | "done" | "exists" | "error">("idle");
@@ -20,7 +21,7 @@ export default function AddToQueueButton({ findingId }: { findingId: string }) {
     if (res.ok) {
       setState(json.alreadyQueued ? "exists" : "done");
     } else {
-      setErrorMsg((json?.error as string | null) ?? "Failed to add to queue");
+      setErrorMsg(couldNot("add this to your inbox", json?.error as string | null));
       setState("error");
     }
   }
@@ -28,7 +29,7 @@ export default function AddToQueueButton({ findingId }: { findingId: string }) {
   if (state === "done") {
     return (
       <div className="flex items-center gap-2">
-        <span className="flex items-center gap-1.5 text-sm text-[var(--easa-color-accent-green)]">
+        <span className="flex items-center gap-1.5 text-sm text-[var(--easa-color-ok)]">
           <CheckCircle size={15} strokeWidth={1.75} /> Added to queue
         </span>
         <Link href="/inbox" className="easa-btn primary text-sm">View in queue</Link>
@@ -48,7 +49,7 @@ export default function AddToQueueButton({ findingId }: { findingId: string }) {
   if (state === "error") {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-sm text-[var(--easa-color-accent-pink)]">{errorMsg}</span>
+        <span className="text-sm text-[var(--easa-color-danger)]">{errorMsg}</span>
         <button className="easa-btn secondary text-sm" onClick={() => setState("idle")}>Retry</button>
       </div>
     );

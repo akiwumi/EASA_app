@@ -20,6 +20,6 @@ export const confidenceConfig: Record<ConfidenceLevel, { label: string; badgeCla
   low: {
     label: "Low confidence",
     badgeClass: "easa-badge is-pink",
-    borderClass: "border-2 border-[var(--easa-color-accent-pink)]",
+    borderClass: "border-2 border-[var(--easa-color-danger)]",
   },
 };

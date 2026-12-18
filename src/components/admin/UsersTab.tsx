@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Trash2, UserPlus, ShieldCheck, GraduationCap, PencilLine, UserRound, Eye } from "lucide-react";
 import type { CurrentOrgRole, UserDirectoryEntry } from "@/lib/types/domain";
+import { couldNot, couldNotLoad } from "@/lib/ui-copy";
 
 const ROLE_OPTIONS: Array<{ value: CurrentOrgRole; label: string }> = [
   { value: "student", label: "Student" },
@@ -53,13 +54,14 @@ export default function UsersTab() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [inviting, setInviting] = useState(false);
   const [inviteMsg, setInviteMsg] = useState<string | null>(null);
+  const [inviteOk, setInviteOk] = useState(true);
 
   async function load() {
     setLoading(true);
     setError(null);
     const res = await fetch("/api/admin/users");
     if (!res.ok) {
-      setError("Failed to load users");
+      setError(couldNotLoad("the people in your school"));
       setLoading(false);
       return;
     }
@@ -101,11 +103,13 @@ export default function UsersTab() {
     if (!inviteEmail.trim()) return;
     if (accountMode === "create" && inviteRole === "student") {
       if (password.length < 8) {
-        setInviteMsg("Error: Student password must be at least 8 characters.");
+        setInviteOk(false);
+        setInviteMsg("The password needs at least 8 characters. Choose a longer one.");
         return;
       }
       if (password !== confirmPassword) {
-        setInviteMsg("Error: Student passwords do not match.");
+        setInviteOk(false);
+        setInviteMsg("The two passwords are different. Type the same password in both boxes.");
         return;
       }
     }
@@ -124,12 +128,14 @@ export default function UsersTab() {
     });
     const json = await res.json();
     if (!res.ok) {
-      setInviteMsg(`Error: ${json.error}`);
+      setInviteOk(false);
+      setInviteMsg(couldNot("add this person", json.error));
     } else {
+      setInviteOk(true);
       setInviteMsg(
         json.mode === "create"
           ? "Student account created. Share the login email and temporary password with the student."
-          : "Invitation sent. The user will verify their email before first sign-in.",
+          : "Invitation sent. They confirm their email, then they can sign in.",
       );
       setDisplayName("");
       setInviteEmail("");
@@ -195,7 +201,7 @@ export default function UsersTab() {
                 </p>
                 {studentLimits.studentsRemaining === 0 || studentLimits.isOverStudentLimit ? (
                   <button
-                    className="mt-2 rounded-full bg-[var(--easa-color-brand-primary)] px-3 py-1 font-medium text-white transition hover:opacity-90 disabled:opacity-50"
+                    className="mt-2 rounded-full bg-[var(--easa-color-accent)] px-3 py-1 font-medium text-[var(--easa-color-on-accent)] transition hover:opacity-90 disabled:opacity-50"
                     disabled={buyingPack}
                     type="button"
                     onClick={buyStudentPack}
@@ -203,7 +209,7 @@ export default function UsersTab() {
                     {buyingPack ? "Loading…" : "Add 10 more students →"}
                   </button>
                 ) : null}
-                {packError ? <p className="mt-1 text-[var(--easa-color-accent-pink)]">{packError}</p> : null}
+                {packError ? <p className="mt-1 text-[var(--easa-color-danger)]">{packError}</p> : null}
               </div>
             ) : null}
           </div>
@@ -304,7 +310,7 @@ export default function UsersTab() {
           </button>
         </div>
         {inviteMsg && (
-          <p className={`mt-3 text-sm ${inviteMsg.startsWith("Error") ? "text-[var(--easa-color-accent-pink)]" : "text-[var(--easa-color-accent-green)]"}`}>
+          <p className={`mt-3 text-sm ${!inviteOk ? "text-[var(--easa-color-danger)]" : "text-[var(--easa-color-ok)]"}`}>
             {inviteMsg}
           </p>
         )}
@@ -314,7 +320,7 @@ export default function UsersTab() {
         {loading ? (
           <p className="p-5 text-sm text-[var(--easa-color-text-muted)]">Loading…</p>
         ) : error ? (
-          <p className="p-5 text-sm text-[var(--easa-color-accent-pink)]">{error}</p>
+          <p className="p-5 text-sm text-[var(--easa-color-danger)]">{error}</p>
         ) : users.length === 0 ? (
           <p className="p-5 text-sm text-[var(--easa-color-text-muted)]">No users found.</p>
         ) : (
@@ -376,7 +382,7 @@ export default function UsersTab() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button
-                      className="rounded-lg p-2 text-[var(--easa-color-text-muted)] transition hover:bg-[var(--easa-color-surface-2)] hover:text-[var(--easa-color-accent-pink)]"
+                      className="rounded-lg p-2 text-[var(--easa-color-text-muted)] transition hover:bg-[var(--easa-color-surface-2)] hover:text-[var(--easa-color-danger)]"
                       title="Delete user"
                       onClick={() => removeUser(u.userId, u.email)}
                     >

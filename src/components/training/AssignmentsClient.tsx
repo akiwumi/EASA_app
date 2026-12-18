@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { AssignmentRow, TrainingMember } from "@/services/training";
+import { couldNot } from "@/lib/ui-copy";
 
 export default function AssignmentsClient({
   assignments,
@@ -42,7 +43,7 @@ export default function AssignmentsClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      setMessage(`Error: ${json.error ?? "Failed to assign reading"}`);
+      setMessage(couldNot("assign the reading", json.error));
       setSaving(false);
       return;
     }
@@ -80,7 +81,7 @@ export default function AssignmentsClient({
             <button className="easa-btn primary" disabled={saving || !userId || !title.trim()} onClick={createAssignment}>
               {saving ? "Assigning…" : "Create assignment"}
             </button>
-            {message && <p className="text-sm text-[var(--easa-color-accent-pink)]">{message}</p>}
+            {message && <p className="text-sm text-[var(--easa-color-danger)]">{message}</p>}
           </div>
         </div>
       )}
@@ -89,10 +90,10 @@ export default function AssignmentsClient({
         {assignments.length === 0 ? (
           <p className="p-5 text-sm text-[var(--easa-color-text-muted)]">
             {role === "student"
-              ? "No reading has been assigned to you yet."
+              ? "No reading has been given to you yet. When your instructor assigns some, it will appear here."
               : role === "instructor"
-                ? "No reading assignments are open yet."
-                : "No reading assignments have been created yet."}
+                ? "No open reading. Use Assign reading above to give a manual section to a student."
+                : "No reading assigned yet. Use Assign reading above to give a manual section to a student or instructor."}
           </p>
         ) : (
           <table className="w-full text-sm">

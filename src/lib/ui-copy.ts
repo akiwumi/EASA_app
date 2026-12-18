@@ -99,3 +99,33 @@ export const CONFIDENCE_WORDS = {
   medium: "Medium",
   low: "Low",
 } as const;
+
+export const HISTORY = {
+  title: "History",
+  subtitle: "Every change to your manuals, who made it and when. Open any version or restore an earlier one.",
+  howVersionsAreMade: "A version is saved each time someone edits a section or approves a change.",
+  calendarLink: "Calendar view",
+  calendarTitle: "History calendar",
+  calendarSubtitle: "Pick a day to see what changed and restore an earlier version.",
+  readOnly: "You can look but not restore. Admins and compliance managers can restore earlier versions.",
+  restore: "Restore this version",
+  restoredLabel: "Restored",
+  emptyNoManuals: "No manuals yet",
+  emptyNoManualsHint: "Upload a manual and every change to it will be listed here.",
+  emptyNoSections: "Your manuals have no sections yet",
+  emptyNoSectionsHint: "Sections are read from the file when you upload it. Upload the manual again as PDF, Word, text or Markdown.",
+  noSchool: "Your account is not linked to a school yet. Ask your school admin to invite you.",
+} as const;
+
+/**
+ * One sentence for every error: what did not happen, the reason if the server
+ * gave one, and what to do next.
+ */
+export function couldNot(what: string, detail?: string | null): string {
+  const reason = detail && detail.trim() ? ` (${detail.trim().replace(/\.$/, "")})` : "";
+  return `Could not ${what}${reason}. Try again in a moment.`;
+}
+
+export function couldNotLoad(what: string): string {
+  return `Could not load ${what}. Refresh the page to try again.`;
+}

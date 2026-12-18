@@ -639,7 +639,7 @@ export default function DiffViewer({
       <section aria-labelledby="what" className="space-y-3">
         <h2 id="what" className="text-xs font-semibold uppercase tracking-wide text-[var(--easa-color-text-muted)]">{REVIEW.whatChanges}</h2>
         {suggestedText ? (
-          <div className="grid gap-4 rounded-xl border border-[var(--easa-color-border)] bg-white p-4 md:grid-cols-2 md:gap-6 md:p-5">
+          <div className="grid gap-4 rounded-xl border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] p-4 md:grid-cols-2 md:gap-6 md:p-5">
             <p className="text-xs font-semibold text-[var(--easa-color-text-muted)]">{REVIEW.currentText}</p>
             <p className="hidden text-xs font-semibold text-[var(--easa-color-text-muted)] md:block">{REVIEW.proposedText}</p>
             {mode === "edit" ? (
@@ -758,7 +758,7 @@ export default function DiffViewer({
       </section>
 
       {/* Decision bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--easa-color-border)] bg-white/95 backdrop-blur lg:left-[232px]">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)]/95 backdrop-blur lg:left-[232px]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 lg:px-8">
           {!canManage ? (
             <p className="text-sm text-[var(--easa-color-text-muted)]">{REVIEW.readOnly}</p>
@@ -771,7 +771,7 @@ export default function DiffViewer({
               <button type="button" className="easa-btn primary text-sm" disabled={!canAct || !suggestedText} onClick={() => void approve()}>
                 {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} strokeWidth={2.2} />}
                 {REVIEW.approve}
-                <kbd className="easa-kbd ml-1 hidden !border-white/30 !bg-transparent !text-white/80 sm:inline-flex">A</kbd>
+                <kbd className="easa-kbd ml-1 hidden !border-[var(--easa-color-on-accent)]/30 !bg-transparent !text-[var(--easa-color-on-accent)]/80 sm:inline-flex">A</kbd>
               </button>
               <button
                 type="button"

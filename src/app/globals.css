@@ -34,6 +34,19 @@
   --easa-color-accent-cyan: #21b4f3;
   --easa-color-accent-yellow: #f6b34d;
   --easa-color-warning: #f6b34d;
+
+  /* Semantic tokens, shared with the signed-in app (see .easa-quicken-app). */
+  --easa-color-accent: #1f3434;
+  --easa-color-accent-hover: #2b4848;
+  --easa-color-accent-soft: rgba(31, 52, 52, 0.07);
+  --easa-color-on-accent: #ffffff;
+  --easa-color-danger: #b42318;
+  --easa-color-danger-soft: #fdecea;
+  --easa-color-warn: #9a5b00;
+  --easa-color-warn-soft: #fff4e0;
+  --easa-color-ok: #2a7049;
+  --easa-color-ok-soft: #e6f4ec;
+  --easa-color-overlay: rgba(16, 24, 24, 0.4);
   --easa-radius-xs: 8px;
   --easa-radius-sm: 12px;
   --easa-radius-md: 16px;
@@ -506,6 +519,8 @@ button:not([class*="easa-btn"]):not([class*="easa-icon-btn"]):not(:disabled):act
   --easa-color-accent: #1f3434;
   --easa-color-accent-hover: #2b4848;
   --easa-color-accent-soft: rgba(31, 52, 52, 0.07);
+  --easa-color-on-accent: #ffffff;
+  --easa-color-overlay: rgba(16, 24, 24, 0.4);
 
   --easa-color-danger: #b42318;
   --easa-color-danger-soft: #fdecea;
@@ -522,6 +537,8 @@ button:not([class*="easa-btn"]):not([class*="easa-icon-btn"]):not(:disabled):act
   --easa-color-accent-blue: var(--easa-color-accent);
   --easa-color-accent-cyan: var(--easa-color-accent);
   --easa-color-accent-purple: var(--easa-color-accent);
+  --easa-color-accent-teal: var(--easa-color-accent);
+  --easa-color-accent-red: var(--easa-color-danger);
   --easa-color-accent-orange: var(--easa-color-warn);
   --easa-color-accent-yellow: var(--easa-color-warn);
   --easa-color-accent-pink: var(--easa-color-danger);
@@ -595,7 +612,7 @@ button:not([class*="easa-btn"]):not([class*="easa-icon-btn"]):not(:disabled):act
 
 .easa-quicken-app .easa-btn.primary {
   background: var(--easa-color-accent);
-  color: #ffffff;
+  color: var(--easa-color-on-accent);
 }
 
 .easa-quicken-app .easa-btn.secondary {
@@ -633,7 +650,7 @@ button:not([class*="easa-btn"]):not([class*="easa-icon-btn"]):not(:disabled):act
 
 .easa-quicken-app .easa-btn.danger {
   background: var(--easa-color-danger);
-  color: #ffffff;
+  color: var(--easa-color-on-accent);
 }
 
 .easa-quicken-app .easa-btn.danger:not(:disabled):hover {
@@ -729,7 +746,7 @@ button:not([class*="easa-btn"]):not([class*="easa-icon-btn"]):not(:disabled):act
 .easa-quicken-app .easa-input {
   border-radius: 8px;
   border-color: var(--easa-color-border);
-  background: #ffffff;
+  background: var(--easa-color-surface-1);
   box-shadow: none;
 }
 

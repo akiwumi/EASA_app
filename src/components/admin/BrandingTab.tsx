@@ -164,7 +164,7 @@ export default function BrandingTab() {
             </p>
           </div>
           {message && (
-            <p className={`text-sm ${message.ok ? "text-[var(--easa-color-accent-green)]" : "text-[var(--easa-color-accent-pink)]"}`}>
+            <p className={`text-sm ${message.ok ? "text-[var(--easa-color-ok)]" : "text-[var(--easa-color-danger)]"}`}>
               {message.text}
             </p>
           )}
@@ -363,16 +363,16 @@ export default function BrandingTab() {
               </p>
               <div className="mt-4 overflow-hidden rounded-[24px] border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)]">
                 <div
-                  className="p-5 text-white"
+                  className="p-5 text-[var(--easa-color-on-accent)]"
                   style={{
                     background: `linear-gradient(135deg, ${form.primary_color}, ${form.secondary_color})`,
                   }}
                 >
-                  <p className="text-xs uppercase tracking-[0.16em] text-white/70">School workspace</p>
+                  <p className="text-xs uppercase tracking-[0.16em] text-[var(--easa-color-on-accent)]/70">School workspace</p>
                   <p className="mt-2 text-xl font-semibold">
                     {form.public_name.trim() || "Your Flight School"}
                   </p>
-                  <p className="mt-2 text-sm text-white/82">
+                  <p className="mt-2 text-sm text-[var(--easa-color-on-accent)]/82">
                     {form.legal_name.trim() || "Legal entity name"}
                   </p>
                 </div>

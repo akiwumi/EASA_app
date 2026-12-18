@@ -8,7 +8,7 @@ export default function SourceLinks({ citations }: { citations: CoworkerCitation
       <ul className="mt-1 space-y-1">
         {citations.map((citation, index) => (
           <li key={`${citation.href}-${index}`}>
-            <a href={citation.href} className="text-xs font-medium text-[var(--easa-color-brand-primary)] hover:underline">
+            <a href={citation.href} className="text-xs font-medium text-[var(--easa-color-accent)] hover:underline">
               {citation.label}
             </a>
             {citation.excerpt ? <p className="mt-0.5 text-[11px] text-[var(--easa-color-text-muted)]">{citation.excerpt}</p> : null}

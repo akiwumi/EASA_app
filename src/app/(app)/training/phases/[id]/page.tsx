@@ -11,8 +11,8 @@ export default async function TrainingPhaseDetailPage({ params }: { params: Prom
   if (!data.schemaReady) {
     return (
       <div className="easa-card p-6">
-        <p className="text-sm text-[var(--easa-color-accent-pink)]">
-          Training tables are not available yet. Apply the Phase 3 Supabase migrations first.
+        <p className="text-sm text-[var(--easa-color-danger)]">
+          Training is not switched on for your school yet. Contact us and we will set it up.
         </p>
       </div>
     );
@@ -28,7 +28,7 @@ export default async function TrainingPhaseDetailPage({ params }: { params: Prom
 
       <div className="easa-card p-6">
         <p className="text-xs uppercase tracking-[0.16em] text-[var(--easa-color-text-muted)]">Phase</p>
-        <h1 className="mt-2 text-2xl font-semibold">{data.phase.title}</h1>
+        <h1 className="easa-page-title mt-2">{data.phase.title}</h1>
         <p className="mt-2 text-sm text-[var(--easa-color-text-muted)]">
           {data.phase.description || "No description yet."}
         </p>

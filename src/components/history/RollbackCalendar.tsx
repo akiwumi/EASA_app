@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, RotateCcw, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import RollbackButton from "@/components/history/RollbackButton";
+import { HISTORY } from "@/lib/ui-copy";
 
 export interface RollbackVersionRow {
   id: string;
@@ -25,19 +26,19 @@ interface Props {
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const SOURCE_LABELS: Record<string, string> = {
-  approved_update: "Approved update",
+  approved_update: "Approved change",
   ai_generated: "AI generated",
   manual: "Manual edit",
   manual_edit: "Manual edit",
-  rollback: "Rollback",
+  rollback: "Restored",
   upload: "Upload",
   approved: "Approved",
-  manual_version: "Manual full-book version",
-  baseline: "Initial baseline",
+  manual_version: "Saved version of the whole manual",
+  baseline: "First upload",
 };
 
 function sourceLabel(source: string) {
-  if (source.startsWith("ai-finding:")) return "Approved AI finding";
+  if (source.startsWith("ai-finding:")) return "Approved change";
   return SOURCE_LABELS[source] ?? source.replace(/_/g, " ");
 }
 
@@ -177,9 +178,9 @@ export default function RollbackCalendar({ versions, isAdmin }: Props) {
                   "relative flex flex-col items-center justify-center rounded-xl py-2 text-sm font-medium transition",
                   hasActivity ? "cursor-pointer hover:bg-[var(--easa-color-surface-3)]" : "cursor-default opacity-30",
                   isSelected
-                    ? "bg-[var(--easa-color-brand-primary)] text-white hover:bg-[var(--easa-color-brand-primary)]"
+                    ? "bg-[var(--easa-color-accent)] text-[var(--easa-color-on-accent)] hover:bg-[var(--easa-color-accent)]"
                     : isToday && !isSelected
-                    ? "ring-2 ring-[var(--easa-color-brand-primary)] ring-offset-1 ring-offset-[var(--easa-color-surface)]"
+                    ? "ring-2 ring-[var(--easa-color-accent)] ring-offset-1 ring-offset-[var(--easa-color-surface)]"
                     : "",
                 ]
                   .filter(Boolean)
@@ -191,18 +192,18 @@ export default function RollbackCalendar({ versions, isAdmin }: Props) {
                     {Array.from({ length: Math.min(count, 4) }).map((_, di) => (
                       <span
                         key={di}
-                        className="block h-[4px] w-[4px] rounded-full bg-[var(--easa-color-accent-teal)]"
+                        className="block h-[4px] w-[4px] rounded-full bg-[var(--easa-color-accent)]"
                       />
                     ))}
                     {count > 4 && (
-                      <span className="text-[9px] leading-none text-[var(--easa-color-accent-teal)]">
+                      <span className="text-[9px] leading-none text-[var(--easa-color-accent)]">
                         +
                       </span>
                     )}
                   </span>
                 )}
                 {hasActivity && isSelected && (
-                  <span className="mt-0.5 text-[10px] font-semibold text-white/80">
+                  <span className="mt-0.5 text-[10px] font-semibold text-[var(--easa-color-on-accent)]/80">
                     {count}
                   </span>
                 )}
@@ -214,17 +215,17 @@ export default function RollbackCalendar({ versions, isAdmin }: Props) {
         {/* Legend */}
         <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-[var(--easa-color-border)] pt-3 text-xs text-[var(--easa-color-text-muted)]">
           <span className="flex items-center gap-1.5">
-            <span className="block h-[5px] w-[5px] rounded-full bg-[var(--easa-color-accent-teal)]" />
-            Version activity
+            <span className="block h-[5px] w-[5px] rounded-full bg-[var(--easa-color-accent)]" />
+            Day with changes
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-4 w-4 rounded-md ring-2 ring-[var(--easa-color-brand-primary)]" />
+            <span className="inline-block h-4 w-4 rounded-md ring-2 ring-[var(--easa-color-accent)]" />
             Today
           </span>
           <span className="ml-auto">
             {activeDates.length > 0
-              ? `${activeDates.length} active day${activeDates.length !== 1 ? "s" : ""} · ${versions.length} total version${versions.length !== 1 ? "s" : ""}`
-              : "No versions recorded yet"}
+              ? `${versions.length} ${versions.length === 1 ? "change" : "changes"} on ${activeDates.length} ${activeDates.length === 1 ? "day" : "days"}`
+              : "No changes yet"}
           </span>
         </div>
       </div>
@@ -249,7 +250,7 @@ export default function RollbackCalendar({ versions, isAdmin }: Props) {
 
           {selectedVersions.length === 0 ? (
             <div className="easa-card p-8 text-center text-sm text-[var(--easa-color-text-muted)]">
-              No versions on this date.
+              Nothing changed on this day.
             </div>
           ) : (
             <div className="space-y-2">
@@ -323,10 +324,10 @@ export default function RollbackCalendar({ versions, isAdmin }: Props) {
             strokeWidth={1.5}
             className="mx-auto mb-3 text-[var(--easa-color-text-muted)]"
           />
-          <p className="text-sm font-medium">Select a highlighted date to see versions</p>
+          <p className="text-sm font-medium">Pick a marked day to see what changed</p>
           <p className="mt-1 text-xs text-[var(--easa-color-text-muted)]">
-            Teal dots mark days with recorded version snapshots.
-            {isAdmin ? " Admins can roll back any section to a prior version." : ""}
+            A dot marks each day something changed.
+            {isAdmin ? " You can restore any section to an earlier version." : ""}
           </p>
           {activeDates[0] && (
             <button
@@ -339,7 +340,7 @@ export default function RollbackCalendar({ versions, isAdmin }: Props) {
                 setSelectedDate(activeDates[0]);
               }}
             >
-              Jump to latest activity
+              Go to the latest change
             </button>
           )}
         </div>
@@ -348,9 +349,9 @@ export default function RollbackCalendar({ versions, isAdmin }: Props) {
       {/* No versions at all */}
       {activeDates.length === 0 && (
         <div className="easa-card p-10 text-center">
-          <p className="text-sm font-medium">No version history yet</p>
+          <p className="text-sm font-medium">No changes yet</p>
           <p className="mt-1 text-xs text-[var(--easa-color-text-muted)]">
-            Versions are created when sections are edited or AI updates are approved.
+            {HISTORY.howVersionsAreMade} Approve an item in the Inbox and its day will be marked here.
           </p>
         </div>
       )}

@@ -311,7 +311,7 @@ export default function InboxQueue({
             {t.label}
             {t.count ? (
               <span className={`rounded-full px-1.5 py-0.5 text-[11px] leading-none ${
-                t.id === "review" ? "bg-[var(--easa-color-accent)] text-white" : "bg-[var(--easa-color-surface-2)] text-[var(--easa-color-text-muted)]"
+                t.id === "review" ? "bg-[var(--easa-color-accent)] text-[var(--easa-color-on-accent)]" : "bg-[var(--easa-color-surface-2)] text-[var(--easa-color-text-muted)]"
               }`}>
                 {t.count}
               </span>
@@ -512,11 +512,11 @@ export default function InboxQueue({
       ) : null}
 
       {panelOpen ? (
-        <div className="fixed inset-0 z-[70] flex justify-end bg-black/20" onClick={() => setPanelOpen(false)}>
+        <div className="fixed inset-0 z-[70] flex justify-end bg-[var(--easa-color-overlay)]" onClick={() => setPanelOpen(false)}>
           <aside
             role="dialog"
             aria-label="Filters"
-            className="flex h-full w-full max-w-sm flex-col gap-5 overflow-y-auto bg-white p-6"
+            className="flex h-full w-full max-w-sm flex-col gap-5 overflow-y-auto bg-[var(--easa-color-surface-1)] p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

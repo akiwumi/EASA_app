@@ -10,6 +10,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { couldNot, couldNotLoad } from "@/lib/ui-copy";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
@@ -148,7 +149,7 @@ function FieldRow({
         <button
           type="button"
           onClick={onRemove}
-          className="text-[var(--easa-color-accent-pink)] hover:opacity-70"
+          className="text-[var(--easa-color-danger)] hover:opacity-70"
         >
           <Trash2 size={14} />
         </button>
@@ -236,7 +237,7 @@ function CreateFormModal({
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json.error ?? "Failed to create form");
+      setError(couldNot("create the form", json.error));
       setSaving(false);
       return;
     }
@@ -244,7 +245,7 @@ function CreateFormModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--easa-color-overlay)] p-4">
       <div className="easa-card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Create training form</h2>
@@ -260,7 +261,7 @@ function CreateFormModal({
         <div className="space-y-3">
           <label className="block space-y-1.5 text-sm">
             <span className="text-xs text-[var(--easa-color-text-muted)]">
-              Form title <span className="text-[var(--easa-color-accent-pink)]">*</span>
+              Form title <span className="text-[var(--easa-color-danger)]">*</span>
             </span>
             <input
               className="easa-input w-full"
@@ -316,7 +317,7 @@ function CreateFormModal({
         </div>
 
         {error && (
-          <p className="text-xs text-[var(--easa-color-accent-pink)]">{error}</p>
+          <p className="text-xs text-[var(--easa-color-danger)]">{error}</p>
         )}
 
         <div className="flex gap-3 pt-2">
@@ -377,7 +378,7 @@ function FillFormModal({
     });
     const json = await res.json();
     if (!res.ok) {
-      setError(json.error ?? "Failed to submit");
+      setError(couldNot("send your answers", json.error));
       setSubmitting(false);
       return;
     }
@@ -385,7 +386,7 @@ function FillFormModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--easa-color-overlay)] p-4">
       <div className="easa-card w-full max-w-xl max-h-[90vh] overflow-y-auto p-6 space-y-5">
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -416,7 +417,7 @@ function FillFormModal({
                 <label className="block text-xs font-medium text-[var(--easa-color-text-muted)]">
                   {field.label || "Untitled field"}
                   {field.required && (
-                    <span className="ml-1 text-[var(--easa-color-accent-pink)]">*</span>
+                    <span className="ml-1 text-[var(--easa-color-danger)]">*</span>
                   )}
                 </label>
                 {field.type === "text" && (
@@ -479,7 +480,7 @@ function FillFormModal({
         )}
 
         {error && (
-          <p className="text-xs text-[var(--easa-color-accent-pink)]">{error}</p>
+          <p className="text-xs text-[var(--easa-color-danger)]">{error}</p>
         )}
 
         <div className="flex gap-3 pt-2">
@@ -517,7 +518,7 @@ function SubmissionsPanel({
     fetch(`/api/training/forms/${formId}/submissions`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r)))
       .then((json) => setSubmissions(json.submissions ?? []))
-      .catch(() => setError("Failed to load submissions"))
+      .catch(() => setError(couldNotLoad("the answers")))
       .finally(() => setLoading(false));
   }, [formId]);
 
@@ -536,7 +537,7 @@ function SubmissionsPanel({
       {loading ? (
         <p className="text-xs text-[var(--easa-color-text-muted)]">Loading…</p>
       ) : error ? (
-        <p className="text-xs text-[var(--easa-color-accent-pink)]">{error}</p>
+        <p className="text-xs text-[var(--easa-color-danger)]">{error}</p>
       ) : submissions.length === 0 ? (
         <p className="text-xs text-[var(--easa-color-text-muted)]">No submissions yet.</p>
       ) : (
@@ -646,7 +647,7 @@ function FormCard({
         </div>
 
         {submitted && (
-          <p className="flex items-center gap-1.5 text-xs text-[var(--easa-color-accent-green)]">
+          <p className="flex items-center gap-1.5 text-xs text-[var(--easa-color-ok)]">
             <CheckCircle size={13} strokeWidth={2} />
             Submitted successfully
           </p>
@@ -672,7 +673,7 @@ function FormCard({
           {isAdmin && (
             <button
               type="button"
-              className="easa-btn secondary text-sm text-[var(--easa-color-accent-pink)]"
+              className="easa-btn secondary text-sm text-[var(--easa-color-danger)]"
               onClick={handleDelete}
               disabled={deleting}
             >
@@ -723,7 +724,7 @@ export default function TrainingFormsPage() {
     fetch("/api/training/forms")
       .then((r) => (r.ok ? r.json() : Promise.reject(r)))
       .then((json) => setForms(json.forms ?? []))
-      .catch(() => setError("Failed to load forms"))
+      .catch(() => setError(couldNotLoad("the forms")))
       .finally(() => setLoading(false));
   }, []);
 
@@ -739,7 +740,7 @@ export default function TrainingFormsPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-xl font-semibold">Training forms</h1>
+            <h1 className="easa-page-title">Training forms</h1>
             <p className="mt-1 text-sm text-[var(--easa-color-text-muted)]">
               Create and distribute structured forms (ground exams, pre-solo checks,
               safety briefings) and collect student responses.
@@ -761,7 +762,7 @@ export default function TrainingFormsPage() {
           </div>
         ) : error ? (
           <div className="easa-card p-6">
-            <p className="text-sm text-[var(--easa-color-accent-pink)]">{error}</p>
+            <p className="text-sm text-[var(--easa-color-danger)]">{error}</p>
           </div>
         ) : forms.length === 0 ? (
           <div className="easa-card p-10 text-center">

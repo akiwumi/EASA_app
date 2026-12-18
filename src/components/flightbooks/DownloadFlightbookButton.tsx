@@ -48,7 +48,7 @@ async function download(format: "md" | "txt" | "docx" | "pdf") {
     return (
       <button
         type="button"
-        className="rounded-lg p-2 text-[var(--easa-color-text-muted)] transition hover:bg-[var(--easa-color-surface-2)] hover:text-[var(--easa-color-brand-primary)] disabled:opacity-50"
+        className="rounded-lg p-2 text-[var(--easa-color-text-muted)] transition hover:bg-[var(--easa-color-surface-2)] hover:text-[var(--easa-color-accent)] disabled:opacity-50"
         title="Download flight book"
         disabled={loading}
         onClick={() => download("docx")}

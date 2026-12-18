@@ -335,7 +335,7 @@ export default async function ManualDetailPage({
           {data.canManage ? (
             <details className="relative">
               <summary className="easa-btn quiet cursor-pointer list-none text-sm">More</summary>
-              <div className="absolute right-0 z-20 mt-1 w-56 space-y-1 rounded-xl border border-[var(--easa-color-border)] bg-white p-2 shadow-[var(--easa-shadow-2)]">
+              <div className="absolute right-0 z-20 mt-1 w-56 space-y-1 rounded-xl border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] p-2 shadow-[var(--easa-shadow-2)]">
                 <Link href="/manuals/upload" className="block rounded-lg px-3 py-2 text-sm hover:bg-[var(--easa-color-surface-2)]">
                   Upload a new copy
                 </Link>

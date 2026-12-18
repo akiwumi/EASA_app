@@ -12,8 +12,8 @@ export default async function TrainingProgrammeDetailPage({ params }: { params: 
   if (!data.schemaReady) {
     return (
       <div className="easa-card p-6">
-        <p className="text-sm text-[var(--easa-color-accent-pink)]">
-          Training tables are not available yet. Apply the Phase 3 Supabase migrations first.
+        <p className="text-sm text-[var(--easa-color-danger)]">
+          Training is not switched on for your school yet. Contact us and we will set it up.
         </p>
       </div>
     );

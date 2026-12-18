@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Save, Eye, EyeOff, RotateCcw, Lock, KeyRound } from "lucide-react";
+import { couldNot } from "@/lib/ui-copy";
 
 const PROVIDERS: Record<string, { label: string; suggestedModels: string[] }> = {
   openai: {
@@ -94,7 +95,7 @@ export default function AiSettingsTab() {
       setShowKey(false);
       setMsg({ text: "Reverted to app default key.", ok: true });
     } else {
-      setMsg({ text: json.error ?? "Failed to revert.", ok: false });
+      setMsg({ text: couldNot("go back to the default prompt", json.error), ok: false });
     }
     setClearing(false);
   }
@@ -118,11 +119,11 @@ export default function AiSettingsTab() {
 
             {/* Key status banner */}
             {usingAppDefault ? (
-              <div className="flex items-center gap-2.5 rounded-md border border-[var(--easa-color-accent-green)]/30 bg-[var(--easa-color-accent-green)]/10 px-3 py-2.5">
-                <Lock size={13} className="shrink-0 text-[var(--easa-color-accent-green)]" strokeWidth={2} />
+              <div className="flex items-center gap-2.5 rounded-md border border-[var(--easa-color-ok)]/30 bg-[var(--easa-color-ok)]/10 px-3 py-2.5">
+                <Lock size={13} className="shrink-0 text-[var(--easa-color-ok)]" strokeWidth={2} />
                 <div>
-                  <p className="text-xs font-medium text-[var(--easa-color-accent-green)]">App key active</p>
-                  <p className="text-[11px] text-[var(--easa-color-accent-green)]/80">
+                  <p className="text-xs font-medium text-[var(--easa-color-ok)]">App key active</p>
+                  <p className="text-[11px] text-[var(--easa-color-ok)]/80">
                     Managed by the platform. Not visible to schools or admins.
                   </p>
                 </div>
@@ -137,7 +138,7 @@ export default function AiSettingsTab() {
                   </p>
                 </div>
                 <button
-                  className="shrink-0 text-xs text-[var(--easa-color-text-muted)] underline hover:text-[var(--easa-color-accent-pink)] transition"
+                  className="shrink-0 text-xs text-[var(--easa-color-text-muted)] underline hover:text-[var(--easa-color-danger)] transition"
                   disabled={clearing}
                   onClick={revertToAppDefault}
                 >
@@ -253,7 +254,7 @@ export default function AiSettingsTab() {
             </div>
 
             {msg && (
-              <p className={`text-sm ${msg.ok ? "text-[var(--easa-color-accent-green)]" : "text-[var(--easa-color-accent-pink)]"}`}>
+              <p className={`text-sm ${msg.ok ? "text-[var(--easa-color-ok)]" : "text-[var(--easa-color-danger)]"}`}>
                 {msg.text}
               </p>
             )}

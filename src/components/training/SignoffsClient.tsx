@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { SignoffRow, TrainingMember } from "@/services/training";
+import { couldNot } from "@/lib/ui-copy";
 
 export default function SignoffsClient({
   signoffs,
@@ -45,7 +46,7 @@ export default function SignoffsClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      setMessage(`Error: ${json.error ?? "Failed to create sign-off"}`);
+      setMessage(couldNot("create the sign-off", json.error));
       setSaving(false);
       return;
     }
@@ -107,7 +108,7 @@ export default function SignoffsClient({
             <button className="easa-btn primary" disabled={saving || !studentUserId} onClick={createSignoff}>
               {saving ? "Creating…" : "Create sign-off"}
             </button>
-            {message && <p className="text-sm text-[var(--easa-color-accent-pink)]">{message}</p>}
+            {message && <p className="text-sm text-[var(--easa-color-danger)]">{message}</p>}
           </div>
         </div>
       )}
