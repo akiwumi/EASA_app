@@ -31,7 +31,7 @@ export default function AddToQueueButton({ findingId }: { findingId: string }) {
         <span className="flex items-center gap-1.5 text-sm text-[var(--easa-color-accent-green)]">
           <CheckCircle size={15} strokeWidth={1.75} /> Added to queue
         </span>
-        <Link href="/updates" className="easa-btn primary text-sm">View in queue</Link>
+        <Link href="/inbox" className="easa-btn primary text-sm">View in queue</Link>
       </div>
     );
   }
@@ -40,7 +40,7 @@ export default function AddToQueueButton({ findingId }: { findingId: string }) {
     return (
       <div className="flex items-center gap-2">
         <span className="text-sm text-[var(--easa-color-text-muted)]">Already in queue</span>
-        <Link href="/updates" className="easa-btn secondary text-sm">View in queue</Link>
+        <Link href="/inbox" className="easa-btn secondary text-sm">View in queue</Link>
       </div>
     );
   }

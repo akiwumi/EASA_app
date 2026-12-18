@@ -334,7 +334,7 @@ export default function HistoryClient({ versions, isAdmin }: Props) {
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
                         {v.flightbookId && (
                           <Link
-                            href={`/flightbooks/${v.flightbookId}#section-${v.flightbook_section_id}`}
+                            href={`/manuals/${v.flightbookId}#section-${v.flightbook_section_id}`}
                             className="easa-btn secondary flex items-center gap-2 text-sm"
                             onClick={(event) => event.stopPropagation()}
                           >

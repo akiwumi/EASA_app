@@ -39,13 +39,13 @@ export default function manifest(): MetadataRoute.Manifest {
         name: "Review Queue",
         short_name: "Review",
         description: "Open your regulation review queue",
-        url: "/updates",
+        url: "/inbox",
       },
       {
         name: "Flight Books",
         short_name: "Books",
         description: "Browse your uploaded manuals",
-        url: "/flightbooks",
+        url: "/manuals",
       },
       {
         name: "Training",

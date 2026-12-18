@@ -19,7 +19,7 @@ export default function CoworkerLauncher({
         title={open ? "Hide Henry" : "Open Henry"}
         type="button"
         onClick={open ? closeCoworker : openCoworker}
-        className="fixed right-4 top-4 z-[60] flex h-12 w-12 items-center justify-center rounded-full border border-[var(--easa-color-border)] bg-white text-[var(--easa-color-brand-primary)] shadow-[0_12px_30px_rgba(24,38,38,0.18)] transition hover:-translate-y-0.5 hover:bg-[var(--easa-color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--easa-color-brand-primary)] focus-visible:ring-offset-2 lg:right-6 lg:top-6"
+        className="fixed right-4 top-2 z-[60] flex h-10 w-10 items-center justify-center rounded-full border border-[var(--easa-color-border)] bg-white text-[var(--easa-color-brand-primary)] shadow-[var(--easa-shadow-2)] transition hover:bg-[var(--easa-color-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--easa-color-brand-primary)] focus-visible:ring-offset-2 lg:right-6"
       >
         {open ? <X size={18} strokeWidth={1.9} /> : <Bot size={19} strokeWidth={1.85} />}
       </button>

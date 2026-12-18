@@ -41,22 +41,22 @@ test("Henry has a persistent top-right toggle on desktop and mobile", () => {
   assert.match(launcher, /variant\?: "sidebar" \| "icon" \| "floating"/);
   assert.match(launcher, /variant === "floating"/);
   assert.match(launcher, /open \? closeCoworker : openCoworker/);
-  assert.match(launcher, /fixed right-4 top-4 z-\[60\]/);
+  assert.match(launcher, /fixed right-4 top-2 z-\[60\]/);
   assert.match(appShell, /<CoworkerLauncher variant="floating" \/>/);
 });
 
-test("Henry welcome bubble appears once per login session", () => {
+test("Henry welcome bubble appears once, on the first visit", () => {
   assert.match(welcome, /Hello, how can I help you\?/);
   assert.match(welcome, /henry-welcome-dismissed/);
-  assert.match(welcome, /window\.sessionStorage/);
+  assert.match(welcome, /window\.localStorage/);
   assert.match(welcome, /openCoworker\(\)/);
   assert.match(welcome, /event\.stopPropagation\(\)/);
   assert.match(welcome, /onKeyDown=\{\(event\) => event\.stopPropagation\(\)\}/);
   assert.match(appShell, /<HenryWelcomeBubble \/>/);
 });
 
-test("sign out resets the Henry login greeting", () => {
-  assert.match(appShell, /window\.sessionStorage\.removeItem\(HENRY_WELCOME_DISMISSED_KEY\)/);
+test("sign out does not bring the Henry greeting back", () => {
+  assert.doesNotMatch(appShell, /removeItem\(HENRY_WELCOME_DISMISSED_KEY\)/);
 });
 
 test("archive page restores and confirmation-gates permanent deletion", () => {

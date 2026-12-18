@@ -184,7 +184,7 @@ export default function FlightbookDetailClient({
               <div className="flex flex-wrap gap-2">
                 {section.pendingUpdateCount > 0 && (
                   <Link
-                    href={`/updates?section=${section.id}`}
+                    href={`/inbox?section=${section.id}`}
                     className="easa-badge is-orange hover:opacity-80"
                     title="View pending regulatory updates for this section"
                   >

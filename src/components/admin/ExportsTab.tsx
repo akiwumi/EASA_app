@@ -158,7 +158,7 @@ export default function ExportsTab() {
               >
                 <div>
                   <Link
-                    href={`/flightbooks/${item.flightbookId}`}
+                    href={`/manuals/${item.flightbookId}`}
                     className="text-sm font-medium text-[var(--easa-color-text-primary)] transition hover:text-[var(--easa-color-brand-primary)]"
                   >
                     {item.name}

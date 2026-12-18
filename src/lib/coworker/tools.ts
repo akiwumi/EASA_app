@@ -72,8 +72,8 @@ export async function answerManualQuestion(
       citations: memories.map((memory) => ({
         label: memory.sectionTitle ?? memory.title,
         href: memory.flightbookId && memory.flightbookSectionId
-          ? `/flightbooks/${memory.flightbookId}#section-${memory.flightbookSectionId}`
-          : "/flightbooks",
+          ? `/manuals/${memory.flightbookId}#section-${memory.flightbookSectionId}`
+          : "/manuals",
         excerpt: memory.content,
       })),
       cards: [],
@@ -95,8 +95,8 @@ export async function answerManualQuestion(
       ...memories.map((memory) => ({
         label: memory.sectionTitle ?? memory.title,
         href: memory.flightbookId && memory.flightbookSectionId
-          ? `/flightbooks/${memory.flightbookId}#section-${memory.flightbookSectionId}`
-          : "/flightbooks",
+          ? `/manuals/${memory.flightbookId}#section-${memory.flightbookSectionId}`
+          : "/manuals",
         excerpt: memory.content,
       })),
     ],
@@ -147,7 +147,7 @@ export async function listPendingFindings(ctx: OrgAccessContext): Promise<Cowork
       findingId,
       title: safeText(rss?.title, "Pending compliance finding"),
       summary: safeText(finding?.summary ?? row.ai_rationale, "Review stored finding details."),
-      href: `/results/${findingId}`,
+      href: `/inbox`,
     }];
   });
 
@@ -176,7 +176,7 @@ export async function explainFinding(
     content: `${safeText(ownedFinding.summary, "Stored finding")}\n\n${preview.data.whyThisSection}`,
     citations: preview.data.sourceCitations.map((citation) => ({
       label: safeText(citation.title ?? citation.section_number, "Stored evidence"),
-      href: `/results/${findingId}`,
+      href: `/inbox`,
       excerpt: safeText(citation.quote, "Stored evidence"),
     })),
     cards: [{
@@ -184,7 +184,7 @@ export async function explainFinding(
       findingId,
       title: safeText(preview.data.trigger.title, "Compliance finding"),
       summary: safeText(ownedFinding.summary, preview.data.whyThisSection),
-      href: `/results/${findingId}`,
+      href: `/inbox`,
     }],
   };
 }
@@ -207,7 +207,7 @@ export async function previewDraftUpdate(
     content: "Draft only. Nothing has been saved.",
     citations: preview.data.citations.map((citation) => ({
       label: safeText(citation.title ?? citation.section_number, "Stored evidence"),
-      href: `/results/${findingId}`,
+      href: `/inbox`,
       excerpt: safeText(citation.quote, "Stored evidence"),
     })),
     cards: [{

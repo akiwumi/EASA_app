@@ -205,10 +205,10 @@ export default function NotificationDrawer({ open, onClose, onUnreadChange }: Pr
 
   function getRelatedHref(n: Notification) {
     if (n.related_entity_type === "proposed_update" && n.related_entity_id) {
-      return `/updates/${n.related_entity_id}`;
+      return `/inbox/${n.related_entity_id}`;
     }
     if (n.related_entity_type === "flightbook_section" && n.related_entity_id) {
-      return "/history";
+      return "/manuals/history";
     }
     return null;
   }

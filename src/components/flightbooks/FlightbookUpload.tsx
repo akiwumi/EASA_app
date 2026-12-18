@@ -7,7 +7,11 @@ const DOC_TYPES = ["OM-A", "OM-B", "OM-C", "OM-D", "MEL", "MMEL", "MCC", "AOM", 
 const SUPPORTED_FILE_EXTENSIONS = [".pdf", ".doc", ".docx", ".txt", ".md", ".json"];
 
 interface ExistingBook { id: string; name: string; doc_type: string }
-interface Props { existingBooks: ExistingBook[] }
+interface Props {
+  existingBooks: ExistingBook[];
+  /** Called once after a batch finishes with at least one manual imported. */
+  onUploaded?: () => void;
+}
 
 type FileStatus = "pending" | "uploading" | "done" | "error";
 
@@ -34,7 +38,7 @@ function guessName(file: File) {
   return file.name.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ");
 }
 
-export default function FlightbookUpload({ existingBooks }: Props) {
+export default function FlightbookUpload({ existingBooks, onUploaded }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [queue, setQueue] = useState<QueuedFile[]>([]);
   const [dragActive, setDragActive] = useState(false);
@@ -119,6 +123,7 @@ export default function FlightbookUpload({ existingBooks }: Props) {
     if (!pending.length) return;
     setUploading(true);
     setGlobalError(null);
+    let anyImported = false;
 
     for (const item of pending) {
       setQueue((prev) => prev.map((f) => f.id === item.id ? { ...f, status: "uploading" } : f));
@@ -126,10 +131,12 @@ export default function FlightbookUpload({ existingBooks }: Props) {
       if ("error" in result) {
         setQueue((prev) => prev.map((f) => f.id === item.id ? { ...f, status: "error", error: result.error } : f));
       } else {
+        anyImported = true;
         setQueue((prev) => prev.map((f) => f.id === item.id ? { ...f, status: "done", sectionsImported: result.sectionsImported } : f));
       }
     }
     setUploading(false);
+    if (anyImported) onUploaded?.();
   }
 
   function clearDone() {

@@ -44,7 +44,7 @@ export default function DraftPreviewCard({
       <p className="mt-1 text-xs text-[var(--easa-color-text-secondary)]">{card.rationale}</p>
       <div className="mt-3">
         {reviewItemId ? (
-          <Link href={`/updates/${reviewItemId}`} className="easa-btn primary text-xs">Open review item</Link>
+          <Link href={`/inbox/${reviewItemId}`} className="easa-btn primary text-xs">Open review item</Link>
         ) : (
           <button type="button" disabled={working} onClick={() => void create()} className="easa-btn primary text-xs">
             {working ? "Creating..." : "Create review item"}

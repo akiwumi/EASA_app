@@ -3,6 +3,8 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { hasLifetimeAccessEmail } from "@/lib/billing/lifetime-access";
 import { pickPreferredOrgMembership } from "@/lib/supabase/org-membership";
+import { landingPathForRole } from "@/lib/roles";
+import { legacyRedirect } from "@/lib/legacy-redirects";
 
 function copyCookies(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach((cookie) => {
@@ -12,6 +14,10 @@ function copyCookies(from: NextResponse, to: NextResponse) {
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
+  "/inbox",
+  "/manuals",
+  "/audit",
+  "/my-reading",
   "/results",
   "/updates",
   "/changes",
@@ -38,6 +44,14 @@ export async function proxy(request: NextRequest) {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const { pathname } = request.nextUrl;
+
+  const moved = legacyRedirect(pathname);
+  if (moved) {
+    const target = new URL(moved, request.url);
+    // Keep any query the old link carried (e.g. ?tab=) unless the new one sets its own.
+    if (!target.search) target.search = request.nextUrl.search;
+    return NextResponse.redirect(target);
+  }
 
   let response = NextResponse.next({
     request: {
@@ -82,7 +96,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname === "/login" && user) {
-    let targetPath = "/updates";
+    let targetPath = "/dashboard";
     if (serviceRoleKey) {
       const admin = createClient(url, serviceRoleKey, {
         auth: { autoRefreshToken: false, persistSession: false },
@@ -92,9 +106,7 @@ export async function proxy(request: NextRequest) {
         .select("organization_id, role")
         .eq("user_id", user.id);
       const orgUser = pickPreferredOrgMembership(orgUsers);
-      if (orgUser?.role === "admin") {
-        targetPath = "/dashboard";
-      }
+      targetPath = landingPathForRole(orgUser?.role);
     }
     const redirect = NextResponse.redirect(new URL(targetPath, request.url));
     copyCookies(response, redirect);

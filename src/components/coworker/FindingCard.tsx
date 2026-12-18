@@ -17,7 +17,7 @@ export default function FindingCard({ card }: { card: ExtractedCoworkerCard<"fin
         <button type="button" disabled={loading} className="easa-btn secondary text-xs" onClick={() => void sendMessage("Draft an update for this finding", card.findingId)}>
           Draft update
         </button>
-        <Link href={card.href || `/results/${card.findingId}`} className="easa-btn secondary text-xs">
+        <Link href={card.href || `/inbox`} className="easa-btn secondary text-xs">
           Open finding
         </Link>
       </div>

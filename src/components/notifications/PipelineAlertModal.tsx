@@ -86,7 +86,7 @@ export default function PipelineAlertModal() {
     await markNotificationRead(notifId);
     setTimeout(() => {
       setAlert(null);
-      router.push("/updates");
+      router.push("/inbox");
     }, 150);
   }, [router]);
 

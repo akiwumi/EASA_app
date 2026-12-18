@@ -9,7 +9,7 @@ const route = fs.readFileSync("src/app/api/flightbooks/upload/route.ts", "utf8")
 const uploadUi = fs.readFileSync("src/components/flightbooks/FlightbookUpload.tsx", "utf8");
 const help = fs.readFileSync("src/lib/help/articles.ts", "utf8");
 const faq = fs.readFileSync("src/app/faq/page.tsx", "utf8");
-const flightbookDetail = fs.readFileSync("src/app/(app)/flightbooks/[id]/page.tsx", "utf8");
+const flightbookDetail = fs.readFileSync("src/app/(app)/manuals/[id]/page.tsx", "utf8");
 const jiti = createJiti(import.meta.url);
 const { extractDocxText } = jiti("../src/lib/flightbooks/docx.ts");
 
@@ -52,5 +52,5 @@ test("flight book upload guidance offers DOC and DOCX Word files", () => {
   assert.match(uploadUi, />DOC \/ DOCX<\/strong>/);
   assert.match(help, /DOCX/);
   assert.match(faq, /DOCX/);
-  assert.match(flightbookDetail, /PDF, DOC, DOCX, TXT, or MD/);
+  assert.match(flightbookDetail, /PDF, Word \(\.doc or \.docx\), text or Markdown/);
 });

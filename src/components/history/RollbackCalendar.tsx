@@ -292,7 +292,7 @@ export default function RollbackCalendar({ versions, isAdmin }: Props) {
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
                         {v.flightbookId && (
                           <Link
-                            href={`/flightbooks/${v.flightbookId}#section-${v.flightbook_section_id}`}
+                            href={`/manuals/${v.flightbookId}#section-${v.flightbook_section_id}`}
                             className="easa-btn secondary flex items-center gap-1.5 text-sm"
                           >
                             <ExternalLink size={14} strokeWidth={1.75} />

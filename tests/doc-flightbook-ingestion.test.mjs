@@ -8,7 +8,7 @@ const route = fs.readFileSync("src/app/api/flightbooks/upload/route.ts", "utf8")
 const uploadUi = fs.readFileSync("src/components/flightbooks/FlightbookUpload.tsx", "utf8");
 const help = fs.readFileSync("src/lib/help/articles.ts", "utf8");
 const faq = fs.readFileSync("src/app/faq/page.tsx", "utf8");
-const flightbookDetail = fs.readFileSync("src/app/(app)/flightbooks/[id]/page.tsx", "utf8");
+const flightbookDetail = fs.readFileSync("src/app/(app)/manuals/[id]/page.tsx", "utf8");
 
 test("legacy DOC extraction helper reads text from a binary Word document", async () => {
   assert.equal(fs.existsSync(helperPath), true, "legacy DOC extraction helper must exist");
@@ -40,5 +40,5 @@ test("flight book upload guidance offers legacy DOC files", () => {
   assert.match(uploadUi, />DOC \/ DOCX<\/strong>/);
   assert.match(help, /DOC and DOCX/);
   assert.match(faq, /PDF, DOC, DOCX, TXT/);
-  assert.match(flightbookDetail, /PDF, DOC, DOCX, TXT, or MD/);
+  assert.match(flightbookDetail, /PDF, Word \(\.doc or \.docx\), text or Markdown/);
 });

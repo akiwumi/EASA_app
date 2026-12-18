@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { landingPathForRole } from "@/lib/roles";
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 // Injected as a <style> tag so it doesn't bleed into other app pages.
@@ -1293,7 +1294,7 @@ function LoginCascade({
       return;
     }
 
-    let defaultPath = "/updates";
+    let defaultPath = "/dashboard";
     try {
       const orgsResponse = await fetch("/api/orgs", { cache: "no-store" });
       if (orgsResponse.ok) {
@@ -1301,11 +1302,11 @@ function LoginCascade({
           memberships?: Array<{ role?: string | null }>;
         };
         const memberships = Array.isArray(payload.memberships) ? payload.memberships : [];
-        const isAdmin = memberships.some((m) => m.role === "admin");
-        defaultPath = isAdmin ? "/dashboard" : "/updates";
+        const preferred = memberships.find((m) => m.role === "admin") ?? memberships[0];
+        defaultPath = landingPathForRole(preferred?.role ?? null);
       }
     } catch {
-      // Fallback to non-admin landing if org role lookup fails.
+      // Fall back to Home if the role lookup fails.
     }
 
     setSuccess(true);
