@@ -29,15 +29,15 @@ interface Props {
 function NotificationIcon({ type }: { type: string }) {
   const base = "shrink-0";
   if (type === "approved")
-    return <CheckCircle size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-accent-green)]`} />;
+    return <CheckCircle size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-ok)]`} />;
   if (type === "rejected")
-    return <XCircle size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-accent-pink)]`} />;
+    return <XCircle size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-danger)]`} />;
   if (type === "rollback")
-    return <RotateCcw size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-accent-orange)]`} />;
+    return <RotateCcw size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-warn)]`} />;
   if (type === "revision_requested")
-    return <AlertCircle size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-accent-yellow)]`} />;
+    return <AlertCircle size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-warn)]`} />;
   if (type === "new_change" || type === "approval_needed")
-    return <Clock size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-accent-blue)]`} />;
+    return <Clock size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-accent)]`} />;
   return <Bell size={17} strokeWidth={1.75} className={`${base} text-[var(--easa-color-text-muted)]`} />;
 }
 
@@ -205,10 +205,10 @@ export default function NotificationDrawer({ open, onClose, onUnreadChange }: Pr
 
   function getRelatedHref(n: Notification) {
     if (n.related_entity_type === "proposed_update" && n.related_entity_id) {
-      return `/updates/${n.related_entity_id}`;
+      return `/inbox/${n.related_entity_id}`;
     }
     if (n.related_entity_type === "flightbook_section" && n.related_entity_id) {
-      return "/history";
+      return "/manuals/history";
     }
     return null;
   }
@@ -220,7 +220,7 @@ export default function NotificationDrawer({ open, onClose, onUnreadChange }: Pr
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 z-40 bg-black/40 transition-opacity ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 z-40 bg-[var(--easa-color-overlay)] transition-opacity ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -239,7 +239,7 @@ export default function NotificationDrawer({ open, onClose, onUnreadChange }: Pr
             <h2 className="text-base font-semibold">
               Notifications
               {unreadCount > 0 && (
-                <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--easa-color-accent-pink)] px-1.5 text-xs font-bold text-white">
+                <span className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--easa-color-accent)] px-1.5 text-xs font-bold text-[var(--easa-color-on-accent)]">
                   {unreadCount}
                 </span>
               )}
@@ -263,7 +263,7 @@ export default function NotificationDrawer({ open, onClose, onUnreadChange }: Pr
                 type="button"
                 title="Delete all"
                 aria-label="Delete all notifications"
-                className="easa-icon-btn text-[var(--easa-color-accent-pink)] hover:text-[var(--easa-color-accent-pink)]"
+                className="easa-icon-btn hover:text-[var(--easa-color-danger)]"
                 disabled={deletingAll}
                 onClick={deleteAll}
               >
@@ -289,9 +289,9 @@ export default function NotificationDrawer({ open, onClose, onUnreadChange }: Pr
           ) : notifications.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 p-10 text-center">
               <Bell size={32} strokeWidth={1.5} className="text-[var(--easa-color-text-muted)]" />
-              <p className="text-sm font-medium">No notifications yet</p>
+              <p className="text-sm font-medium">Nothing new</p>
               <p className="text-xs text-[var(--easa-color-text-muted)]">
-                You will be notified when updates are approved, rejected, or need review.
+                You will hear here when an EASA check finds something, or when someone approves or rejects a change.
               </p>
             </div>
           ) : (
@@ -302,7 +302,7 @@ export default function NotificationDrawer({ open, onClose, onUnreadChange }: Pr
                     key={n.id}
                     className={`group flex items-start gap-3 px-5 py-4 transition hover:bg-[var(--easa-color-surface-2)] ${
                       !n.read
-                        ? "bg-[color-mix(in_srgb,var(--easa-color-accent-blue)_5%,transparent)]"
+                        ? "bg-[color-mix(in_srgb,var(--easa-color-accent)_5%,transparent)]"
                         : ""
                     }`}
                   >
@@ -328,11 +328,11 @@ export default function NotificationDrawer({ open, onClose, onUnreadChange }: Pr
                     </button>
                     <div className="flex shrink-0 items-center gap-1 pt-0.5">
                       {!n.read && (
-                        <span className="h-2 w-2 rounded-full bg-[var(--easa-color-accent-blue)]" />
+                        <span className="h-2 w-2 rounded-full bg-[var(--easa-color-accent)]" />
                       )}
                       <button
                         type="button"
-                        className="rounded p-1 text-[var(--easa-color-text-muted)] opacity-0 transition hover:text-[var(--easa-color-accent-pink)] group-hover:opacity-100"
+                        className="rounded p-1 text-[var(--easa-color-text-muted)] opacity-0 transition hover:text-[var(--easa-color-danger)] group-hover:opacity-100"
                         onClick={() => deleteNotification(n.id)}
                         aria-label="Delete notification"
                       >

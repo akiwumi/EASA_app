@@ -11,7 +11,7 @@ export default async function TrainingProgrammesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Training programmes</h1>
+        <h1 className="easa-page-title">Training programmes</h1>
         <p className="mt-1 text-sm text-[var(--easa-color-text-muted)]">
           Create programmes, then add phases, lessons, reading assignments, and sign-offs.
         </p>
@@ -19,8 +19,8 @@ export default async function TrainingProgrammesPage() {
 
       {!data.schemaReady ? (
         <div className="easa-card p-6">
-          <p className="text-sm text-[var(--easa-color-accent-pink)]">
-            Training tables are not available yet. Apply the Phase 3 Supabase migrations first.
+          <p className="text-sm text-[var(--easa-color-danger)]">
+            Training is not switched on for your school yet. Contact us and we will set it up.
           </p>
         </div>
       ) : (

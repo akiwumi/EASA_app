@@ -52,14 +52,14 @@ export default function CoworkerDrawer() {
   if (!open) return null;
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-[rgba(24,38,38,0.16)]" onClick={closeCoworker} aria-hidden="true" />
+      <div className="fixed inset-0 z-40 bg-[var(--easa-color-overlay)]" onClick={closeCoworker} aria-hidden="true" />
       <div
         ref={dialogRef}
         role="dialog"
         data-henry-modal
         aria-label="Henry compliance coworker"
         aria-modal="true"
-        className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white shadow-[0_20px_60px_rgba(24,38,38,0.22)] lg:inset-auto lg:rounded-[30px] lg:border lg:border-[var(--easa-color-border)]"
+        className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--easa-color-surface-1)] shadow-[var(--easa-shadow-2)] lg:inset-auto lg:rounded-[30px] lg:border lg:border-[var(--easa-color-border)]"
         style={desktop ? {
           left: geometry.x,
           top: geometry.y,
@@ -68,12 +68,12 @@ export default function CoworkerDrawer() {
         } : undefined}
       >
         <div
-          className="flex shrink-0 touch-none items-center justify-between border-b border-[var(--easa-color-border)] bg-white px-5 py-4 lg:cursor-move"
+          className="flex shrink-0 touch-none items-center justify-between border-b border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] px-5 py-4 lg:cursor-move"
           data-henry-drag-handle
           onPointerDown={onHeaderPointerDown}
         >
           <div className="flex items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--easa-color-brand-light)] text-[var(--easa-color-brand-primary)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--easa-color-accent-soft)] text-[var(--easa-color-accent)]">
               <Bot size={18} strokeWidth={1.75} />
             </span>
             <div>
@@ -89,7 +89,7 @@ export default function CoworkerDrawer() {
           </div>
         </div>
         {showHistory ? <ConversationList /> : null}
-        {error ? <p className="border-b border-[var(--easa-color-border)] px-4 py-2 text-xs text-[var(--easa-color-accent-pink)]">{error}</p> : null}
+        {error ? <p className="border-b border-[var(--easa-color-border)] px-4 py-2 text-xs text-[var(--easa-color-danger)]">{error}</p> : null}
         <MessageTimeline />
         <Composer />
         {desktop ? (
@@ -97,7 +97,7 @@ export default function CoworkerDrawer() {
             type="button"
             aria-label="Resize Henry"
             title="Resize Henry"
-            className="absolute bottom-2 right-2 flex h-7 w-7 touch-none cursor-se-resize items-center justify-center rounded-full text-[var(--easa-color-text-muted)] transition hover:bg-[var(--easa-color-surface-2)] hover:text-[var(--easa-color-brand-primary)]"
+            className="absolute bottom-2 right-2 flex h-7 w-7 touch-none cursor-se-resize items-center justify-center rounded-full text-[var(--easa-color-text-muted)] transition hover:bg-[var(--easa-color-surface-2)] hover:text-[var(--easa-color-accent)]"
             onPointerDown={onResizePointerDown}
           >
             <MoveDiagonal2 size={15} />

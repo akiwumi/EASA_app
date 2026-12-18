@@ -17,8 +17,23 @@ export default function PwaLifecycle() {
   useEffect(() => {
     let bannerTimer: number | null = null;
 
-    // Register service worker
-    if ("serviceWorker" in navigator) {
+    // Register service worker in production only. In development the
+    // /_next/static chunk names are not content-hashed, so the worker's
+    // cache-first strategy would keep serving stale JavaScript after every
+    // code change (broken hydration, dead clicks, "error fetching the
+    // script"). Remove any worker and caches a previous dev session left.
+    if (process.env.NODE_ENV !== "production") {
+      if ("serviceWorker" in navigator) {
+        void navigator.serviceWorker.getRegistrations().then((regs) => {
+          for (const reg of regs) void reg.unregister();
+        });
+      }
+      if ("caches" in window) {
+        void caches.keys().then((keys) => {
+          for (const key of keys) if (key.startsWith("fl-")) void caches.delete(key);
+        });
+      }
+    } else if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
         .then((reg) => {
@@ -99,24 +114,24 @@ export default function PwaLifecycle() {
       role="banner"
       className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+4rem)] left-3 right-3 z-[200] sm:bottom-6 sm:left-auto sm:right-6 sm:w-[340px]"
     >
-      <div className="flex items-start gap-3 rounded-2xl border border-[var(--easa-color-border)] bg-[var(--easa-color-brand-primary)] px-4 py-4 shadow-[var(--easa-shadow-brand)]">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
+      <div className="flex items-start gap-3 rounded-2xl border border-[var(--easa-color-border)] bg-[var(--easa-color-accent)] px-4 py-4 shadow-[var(--easa-shadow-brand)]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--easa-color-surface-1)]/15 text-[var(--easa-color-on-accent)]">
           <Download size={16} strokeWidth={2.25} />
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold leading-tight text-white">
+          <p className="text-sm font-semibold leading-tight text-[var(--easa-color-on-accent)]">
             Add to Home Screen
           </p>
           {isIos ? (
-            <p className="mt-1 text-xs leading-relaxed text-white/70">
+            <p className="mt-1 text-xs leading-relaxed text-[var(--easa-color-on-accent)]/70">
               Tap the Share button{" "}
-              <span className="font-bold text-white/90">⎙</span> then{" "}
-              <span className="font-semibold text-white/90">&ldquo;Add to Home Screen&rdquo;</span>{" "}
+              <span className="font-bold text-[var(--easa-color-on-accent)]/90">⎙</span> then{" "}
+              <span className="font-semibold text-[var(--easa-color-on-accent)]/90">&ldquo;Add to Home Screen&rdquo;</span>{" "}
               to install Flight Lyceum.
             </p>
           ) : (
-            <p className="mt-1 text-xs leading-relaxed text-white/70">
+            <p className="mt-1 text-xs leading-relaxed text-[var(--easa-color-on-accent)]/70">
               Install Flight Lyceum for offline access and a faster experience.
             </p>
           )}
@@ -125,7 +140,7 @@ export default function PwaLifecycle() {
             <button
               type="button"
               onClick={handleInstall}
-              className="mt-3 rounded-xl bg-white px-4 py-1.5 text-xs font-semibold text-[var(--easa-color-brand-primary)] transition hover:bg-white/90"
+              className="mt-3 rounded-xl bg-[var(--easa-color-surface-1)] px-4 py-1.5 text-xs font-semibold text-[var(--easa-color-accent)] transition hover:bg-[var(--easa-color-surface-1)]/90"
             >
               Install app
             </button>
@@ -136,7 +151,7 @@ export default function PwaLifecycle() {
           type="button"
           aria-label="Dismiss"
           onClick={handleDismiss}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:bg-white/15 hover:text-white"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--easa-color-on-accent)]/60 transition hover:bg-[var(--easa-color-surface-1)]/15 hover:text-[var(--easa-color-on-accent)]"
         >
           <X size={14} strokeWidth={2.5} />
         </button>

@@ -21,6 +21,18 @@ export const DEFAULT_FEEDS = [
   "https://www.easa.europa.eu/en/document-library/notices-of-proposed-amendment/feed.xml",
 ];
 
+// Structured sources beyond RSS. Each `type` has a connector in
+// supabase/functions/_shared/source-connectors.ts. EASA E2 is not seeded:
+// it needs an endpoint and token from EASA onboarding, so admins add it.
+export const DEFAULT_CONNECTOR_SOURCES: { url: string; type: string }[] = [
+  // EU acts adopted under the EASA Basic Regulation, from the EUR-Lex Cellar SPARQL endpoint
+  { url: "https://publications.europa.eu/webapi/rdf/sparql", type: "eurlex" },
+  // Every Easy Access Rules publication, with PDF and XML links
+  { url: "https://www.easa.europa.eu/gcs/files/publication-history.xml", type: "ear_xml" },
+  // Latest Airworthiness Directives from the EASA Safety Publications Tool
+  { url: "https://ad.easa.europa.eu/", type: "easa_ad" },
+];
+
 export const DEAD_FEEDS = [
   // Old non-/en/ variants (now 301 → /en/ canonical above)
   "https://www.easa.europa.eu/document-library/easy-access-rules/feed.xml",
@@ -56,7 +68,12 @@ export async function seedDefaultSources() {
   const inserted: string[] = [];
   const skipped: string[] = [];
 
-  for (const url of DEFAULT_FEEDS) {
+  const defaults = [
+    ...DEFAULT_FEEDS.map((url) => ({ url, type: "rss" })),
+    ...DEFAULT_CONNECTOR_SOURCES,
+  ];
+
+  for (const { url, type } of defaults) {
     const { data: existing } = await admin
       .from("sources")
       .select("id")
@@ -66,14 +83,14 @@ export async function seedDefaultSources() {
     if (existing) {
       await admin
         .from("sources")
-        .update({ active: true, organization_id: null })
+        .update({ active: true, organization_id: null, type })
         .eq("url", url);
       skipped.push(url);
     } else {
       const { error } = await admin.from("sources").insert({
         organization_id: null,
         url,
-        type: "rss",
+        type,
         active: true,
       });
       if (!error) inserted.push(url);

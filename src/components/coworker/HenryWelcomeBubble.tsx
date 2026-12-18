@@ -4,6 +4,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { Bot, X } from "lucide-react";
 import { useCoworker } from "./CoworkerProvider";
 
+// Henry greets a user once, on their first visit in this browser, and never again.
 export const HENRY_WELCOME_DISMISSED_KEY = "henry-welcome-dismissed";
 const HENRY_WELCOME_DISMISSED_EVENT = "henry-welcome-dismissed-change";
 
@@ -13,11 +14,11 @@ function subscribeToDismissal(callback: () => void) {
 }
 
 function isDismissed() {
-  return window.sessionStorage.getItem(HENRY_WELCOME_DISMISSED_KEY) === "true";
+  return window.localStorage.getItem(HENRY_WELCOME_DISMISSED_KEY) === "true";
 }
 
 function dismissWelcome() {
-  window.sessionStorage.setItem(HENRY_WELCOME_DISMISSED_KEY, "true");
+  window.localStorage.setItem(HENRY_WELCOME_DISMISSED_KEY, "true");
   window.dispatchEvent(new Event(HENRY_WELCOME_DISMISSED_EVENT));
 }
 
@@ -40,13 +41,13 @@ export default function HenryWelcomeBubble() {
 
   if (dismissed || open) return null;
   return (
-    <div className="fixed bottom-20 right-4 z-[55] max-w-[280px] rounded-[22px] border border-[var(--easa-color-border)] bg-white shadow-[0_16px_42px_rgba(24,38,38,0.18)] transition hover:-translate-y-0.5 lg:bottom-6 lg:left-[236px] lg:right-auto">
+    <div className="fixed bottom-20 right-4 z-[55] max-w-[280px] rounded-[22px] border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] shadow-[var(--easa-shadow-2)] transition hover:-translate-y-0.5 lg:bottom-auto lg:top-20 lg:right-6">
       <button type="button" aria-label="Open Henry welcome message" onClick={openHenry} className="flex cursor-pointer items-start gap-3 px-4 py-3 pr-8 text-left">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--easa-color-brand-light)] text-[var(--easa-color-brand-primary)]">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--easa-color-accent-soft)] text-[var(--easa-color-accent)]">
           <Bot size={17} strokeWidth={1.8} />
         </span>
         <span>
-          <span className="block text-xs font-semibold text-[var(--easa-color-brand-primary)]">Henry</span>
+          <span className="block text-xs font-semibold text-[var(--easa-color-accent)]">Henry</span>
           <span className="mt-0.5 block text-sm text-[var(--easa-color-text-primary)]">Hello, how can I help you?</span>
         </span>
       </button>

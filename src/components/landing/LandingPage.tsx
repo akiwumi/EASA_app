@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
+import { landingPathForRole } from "@/lib/roles";
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 // Injected as a <style> tag so it doesn't bleed into other app pages.
@@ -1216,6 +1217,16 @@ function LandingNav({
 }
 
 // ─── Login Cascade ────────────────────────────────────────────────────────────
+// Dev-only convenience: prefill the demo login from .env.local. The
+// NODE_ENV check is inlined at build time, so production bundles drop these.
+const DEV_LOGIN =
+  process.env.NODE_ENV === "development"
+    ? {
+        email: process.env.NEXT_PUBLIC_DEV_LOGIN_EMAIL ?? "",
+        password: process.env.NEXT_PUBLIC_DEV_LOGIN_PASSWORD ?? "",
+      }
+    : { email: "", password: "" };
+
 function LoginCascade({
   open,
   onClose,
@@ -1225,8 +1236,8 @@ function LoginCascade({
   onClose: () => void;
   anchor: React.RefObject<HTMLButtonElement | null>;
 }) {
-  const [email, setEmail] = useState("");
-  const [pw, setPw] = useState("");
+  const [email, setEmail] = useState(DEV_LOGIN.email);
+  const [pw, setPw] = useState(DEV_LOGIN.password);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -1283,7 +1294,7 @@ function LoginCascade({
       return;
     }
 
-    let defaultPath = "/updates";
+    let defaultPath = "/dashboard";
     try {
       const orgsResponse = await fetch("/api/orgs", { cache: "no-store" });
       if (orgsResponse.ok) {
@@ -1291,11 +1302,11 @@ function LoginCascade({
           memberships?: Array<{ role?: string | null }>;
         };
         const memberships = Array.isArray(payload.memberships) ? payload.memberships : [];
-        const isAdmin = memberships.some((m) => m.role === "admin");
-        defaultPath = isAdmin ? "/dashboard" : "/updates";
+        const preferred = memberships.find((m) => m.role === "admin") ?? memberships[0];
+        defaultPath = landingPathForRole(preferred?.role ?? null);
       }
     } catch {
-      // Fallback to non-admin landing if org role lookup fails.
+      // Fall back to Home if the role lookup fails.
     }
 
     setSuccess(true);

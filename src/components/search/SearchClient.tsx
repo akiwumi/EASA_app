@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import type {
   ApprovedUpdateSearchResult,
+  EurLexSearchResult,
   ManualSearchResult,
   SearchPageData,
   SearchResponsePayload,
@@ -59,10 +60,10 @@ function RelevanceBar({ score, max = 1 }: { score: number; max?: number }) {
   const pct = Math.round(Math.min((score / max) * 100, 100));
   const color =
     pct >= 70
-      ? "bg-[var(--easa-color-accent-green)]"
+      ? "bg-[var(--easa-color-ok)]"
       : pct >= 40
-        ? "bg-[var(--easa-color-accent-teal)]"
-        : "bg-[var(--easa-color-accent-blue)]";
+        ? "bg-[var(--easa-color-accent)]"
+        : "bg-[var(--easa-color-accent)]";
   return (
     <div className="flex flex-col items-end gap-1">
       <span className="text-[10px] uppercase tracking-wide text-[var(--easa-color-text-muted)]">
@@ -109,6 +110,32 @@ function ManualResultCard({ result }: { result: ManualSearchResult }) {
         <Link href={result.href} className="easa-btn secondary">
           Open manual
         </Link>
+      </div>
+    </article>
+  );
+}
+
+function EurLexResultCard({ result }: { result: EurLexSearchResult }) {
+  return (
+    <article className="easa-card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <p className="text-xs uppercase tracking-[0.16em] text-[var(--easa-color-text-muted)]">
+          EUR-Lex · {result.celex}
+        </p>
+        <div className="flex items-center gap-2 text-xs text-[var(--easa-color-text-muted)]">
+          {result.inForce !== null && (
+            <span className={result.inForce ? "text-[var(--easa-color-ok)]" : undefined}>
+              {result.inForce ? "In force" : "No longer in force"}
+            </span>
+          )}
+          {result.date && <span>{new Date(result.date).toLocaleDateString()}</span>}
+        </div>
+      </div>
+      <h3 className="mt-2 text-base font-semibold leading-snug">{result.title}</h3>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <a href={result.href} target="_blank" rel="noopener noreferrer" className="easa-btn secondary">
+          Open on EUR-Lex
+        </a>
       </div>
     </article>
   );
@@ -222,14 +249,9 @@ export default function SearchClient({ data, initialQuery = "" }: { data: Search
     <div className="space-y-6">
       <section className="easa-card p-6">
         <div className="max-w-3xl">
-          <p className="text-xs uppercase tracking-[0.18em] text-[var(--easa-color-text-muted)]">
-            Phase 8 search
-          </p>
-          <h1 className="easa-h1-mobile-app mt-2 text-3xl font-semibold text-[var(--easa-color-text-primary)]">
-            Search manuals and approved updates
-          </h1>
+          <h1 className="easa-page-title">Search</h1>
           <p className="mt-3 text-sm text-[var(--easa-color-text-secondary)]">
-            Search stored flight-book content and already approved changes. Grounded AI answers only use the material already in this system and always return source links.
+            Search your manuals and the changes you have approved. Answers only use what is already in Flight Lyceum, and always link to where they came from.
           </p>
         </div>
 
@@ -307,11 +329,11 @@ export default function SearchClient({ data, initialQuery = "" }: { data: Search
 
         {!data.trainingSchemaReady && (
           <p className="mt-4 text-sm text-[var(--easa-color-text-muted)]">
-            Training-programme filters will fill out after the Phase 3 migrations are applied in Supabase.
+            Training filters appear once training is switched on for your school.
           </p>
         )}
         {error && (
-          <p className="mt-4 text-sm text-[var(--easa-color-accent-pink)]">{error}</p>
+          <p className="mt-4 text-sm text-[var(--easa-color-danger)]">{error}</p>
         )}
       </section>
 
@@ -324,7 +346,7 @@ export default function SearchClient({ data, initialQuery = "" }: { data: Search
                   <p className="text-xs uppercase tracking-[0.18em] text-[var(--easa-color-text-muted)]">
                     Grounded answer
                   </p>
-                  <h2 className="mt-2 text-xl font-semibold">Answer from stored content</h2>
+                  <h2 className="mt-2 text-xl font-semibold">Answer from your manuals</h2>
                 </div>
                 {payload.answer.provider && (
                   <span className="easa-badge is-green">{payload.answer.provider}</span>
@@ -347,7 +369,7 @@ export default function SearchClient({ data, initialQuery = "" }: { data: Search
                     <Link
                       key={`${citation.href}-${index}`}
                       href={citation.href}
-                      className="rounded-[20px] border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] p-4 transition hover:border-[var(--easa-color-brand-primary)]"
+                      className="rounded-[20px] border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] p-4 transition hover:border-[var(--easa-color-accent)]"
                     >
                       <p className="text-xs uppercase tracking-[0.16em] text-[var(--easa-color-text-muted)]">
                         Source {index + 1}
@@ -380,7 +402,7 @@ export default function SearchClient({ data, initialQuery = "" }: { data: Search
           <section className="grid gap-6 xl:grid-cols-2">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold">Manual matches</h2>
+                <h2 className="text-xl font-semibold">In your manuals</h2>
                 <span className="text-sm text-[var(--easa-color-text-muted)]">
                   {payload.results.manuals.length} result{payload.results.manuals.length !== 1 ? "s" : ""}
                 </span>
@@ -399,7 +421,7 @@ export default function SearchClient({ data, initialQuery = "" }: { data: Search
 
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold">Approved update matches</h2>
+                <h2 className="text-xl font-semibold">In approved changes</h2>
                 <span className="text-sm text-[var(--easa-color-text-muted)]">
                   {payload.results.approvedUpdates.length} result{payload.results.approvedUpdates.length !== 1 ? "s" : ""}
                 </span>
@@ -415,6 +437,26 @@ export default function SearchClient({ data, initialQuery = "" }: { data: Search
                 ))
               )}
             </div>
+          </section>
+
+          <section className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold">EU law (EUR-Lex)</h2>
+              <span className="text-sm text-[var(--easa-color-text-muted)]">
+                {(payload.results.eurLex ?? []).length} result{(payload.results.eurLex ?? []).length !== 1 ? "s" : ""}
+              </span>
+            </div>
+            {(payload.results.eurLex ?? []).length === 0 ? (
+              <div className="easa-card p-5 text-sm text-[var(--easa-color-text-muted)]">
+                No EU aviation acts matched this query.
+              </div>
+            ) : (
+              <div className="grid gap-4 xl:grid-cols-2">
+                {(payload.results.eurLex ?? []).map((result) => (
+                  <EurLexResultCard key={result.celex} result={result} />
+                ))}
+              </div>
+            )}
           </section>
         </>
       )}

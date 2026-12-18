@@ -91,9 +91,9 @@ export default async function WelcomePage() {
           <div className="easa-card-glass p-6">
             <div className="grid gap-4">
               {welcomeSteps.map(({ title, text, Icon }) => (
-                <div key={title} className="rounded-[8px] bg-white/70 p-4 shadow-sm">
+                <div key={title} className="rounded-[8px] bg-[var(--easa-color-surface-1)]/70 p-4 shadow-sm">
                   <div className="flex items-start gap-3">
-                    <span className="rounded-[8px] bg-[var(--easa-color-brand-primary)]/10 p-2 text-[var(--easa-color-brand-primary)]">
+                    <span className="rounded-[8px] bg-[var(--easa-color-accent)]/10 p-2 text-[var(--easa-color-accent)]">
                       <Icon size={19} />
                     </span>
                     <div>

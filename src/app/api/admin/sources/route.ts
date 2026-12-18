@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getOrgAdminContext, getSupabaseAdminClient } from "@/lib/supabase/access";
-import { sourceDisplayName } from "@/lib/source-labels";
+import { ALLOWED_SOURCE_TYPES, sourceDisplayName } from "@/lib/source-labels";
 
 // GET /api/admin/sources
 export async function GET() {
@@ -18,7 +18,7 @@ export async function GET() {
   return NextResponse.json({
     sources: (data ?? []).map((source) => ({
       ...source,
-      name: sourceDisplayName(source.url as string),
+      name: sourceDisplayName(source.url as string, source.type as string),
       shared: source.organization_id === null,
     })),
   });
@@ -37,10 +37,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
   }
 
+  const sourceType = type ?? "rss";
+  if (!ALLOWED_SOURCE_TYPES.includes(sourceType)) {
+    return NextResponse.json({ error: `Unsupported source type "${sourceType}"` }, { status: 400 });
+  }
+
   const admin = getSupabaseAdminClient();
   const { data, error } = await admin
     .from("sources")
-    .insert({ organization_id: ctx.orgId, url, type: type ?? "rss", active: true })
+    .insert({ organization_id: ctx.orgId, url, type: sourceType, active: true })
     .select("id, url, type, active, created_at")
     .single();
 

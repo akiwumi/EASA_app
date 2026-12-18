@@ -25,17 +25,17 @@ interface Props {
 
 function changeSourceLabel(source: string): string {
   const map: Record<string, string> = {
-    approved_update: "Approved update",
+    approved_update: "Approved change",
     ai_generated: "AI generated",
     manual: "Manual edit",
     manual_edit: "Manual edit",
-    rollback: "Rollback",
+    rollback: "Restored",
     upload: "Upload",
     approved: "Approved",
-    manual_version: "Manual full-book version",
-    baseline: "Initial baseline",
+    manual_version: "Saved version of the whole manual",
+    baseline: "First upload",
   };
-  if (source.startsWith("ai-finding:")) return "Approved AI finding";
+  if (source.startsWith("ai-finding:")) return "Approved change";
   return map[source] ?? source.replace(/_/g, " ");
 }
 
@@ -142,7 +142,7 @@ export default function HistoryClient({ versions, isAdmin }: Props) {
                   onClick={() => scrollToDate(date)}
                 >
                   <div
-                    className="relative z-10 rounded-full bg-[var(--easa-color-accent-teal)] transition group-hover:scale-125 group-hover:bg-[var(--easa-color-brand-primary)]"
+                    className="relative z-10 rounded-full bg-[var(--easa-color-accent)] transition group-hover:scale-125 group-hover:bg-[var(--easa-color-accent)]"
                     style={{ width: dotSize, height: dotSize }}
                   />
                   <span className="mt-2 whitespace-nowrap text-[10px] text-[var(--easa-color-text-muted)] group-hover:text-[var(--easa-color-text-primary)]">
@@ -173,7 +173,7 @@ export default function HistoryClient({ versions, isAdmin }: Props) {
           </button>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 rounded-full border border-[var(--easa-color-accent-teal)] px-3 py-1.5 text-sm text-[var(--easa-color-accent-teal)]">
+            <div className="flex items-center gap-2 rounded-full border border-[var(--easa-color-accent)] px-3 py-1.5 text-sm text-[var(--easa-color-accent)]">
               <ArrowLeftRight size={14} strokeWidth={1.75} />
               Compare mode: select 2 versions
             </div>
@@ -272,7 +272,7 @@ export default function HistoryClient({ versions, isAdmin }: Props) {
                     className={`easa-card flex flex-wrap items-center gap-4 p-4 transition ${
                       compareMode
                         ? isSelected
-                          ? "ring-2 ring-[var(--easa-color-accent-teal)]"
+                          ? "ring-2 ring-[var(--easa-color-accent)]"
                           : isDisabled
                             ? "opacity-40"
                             : "cursor-pointer hover:bg-[var(--easa-color-surface-3)]"
@@ -287,7 +287,7 @@ export default function HistoryClient({ versions, isAdmin }: Props) {
                         <div
                           className={`flex h-5 w-5 items-center justify-center rounded border-2 transition ${
                             isSelected
-                              ? "border-[var(--easa-color-accent-teal)] bg-[var(--easa-color-accent-teal)]"
+                              ? "border-[var(--easa-color-accent)] bg-[var(--easa-color-accent)]"
                               : "border-[var(--easa-color-border)]"
                           }`}
                         >
@@ -334,7 +334,7 @@ export default function HistoryClient({ versions, isAdmin }: Props) {
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
                         {v.flightbookId && (
                           <Link
-                            href={`/flightbooks/${v.flightbookId}#section-${v.flightbook_section_id}`}
+                            href={`/manuals/${v.flightbookId}#section-${v.flightbook_section_id}`}
                             className="easa-btn secondary flex items-center gap-2 text-sm"
                             onClick={(event) => event.stopPropagation()}
                           >

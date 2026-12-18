@@ -86,7 +86,7 @@ export default function PipelineAlertModal() {
     await markNotificationRead(notifId);
     setTimeout(() => {
       setAlert(null);
-      router.push("/updates");
+      router.push("/inbox");
     }, 150);
   }, [router]);
 
@@ -191,7 +191,7 @@ export default function PipelineAlertModal() {
         <div className="flex items-center gap-2">
           <GripHorizontal size={14} strokeWidth={1.75} className="text-[var(--easa-color-text-muted)]" />
           <span className="text-xs font-semibold uppercase tracking-wide text-[var(--easa-color-text-muted)]">
-            EASA Compliance Update
+            New EASA check
           </span>
         </div>
         <button
@@ -207,15 +207,15 @@ export default function PipelineAlertModal() {
       {/* Body */}
       <div className="p-4">
         <div className="mb-3 flex items-start gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--easa-color-accent-orange)_15%,transparent)]">
-            <AlertTriangle size={18} strokeWidth={1.75} className="text-[var(--easa-color-accent-orange)]" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--easa-color-warn)_15%,transparent)]">
+            <AlertTriangle size={18} strokeWidth={1.75} className="text-[var(--easa-color-warn)]" />
           </div>
           <div>
             <p className="text-sm font-semibold text-[var(--easa-color-text-primary)]">
-              {alert.totalPending} pending update{alert.totalPending === 1 ? "" : "s"} need your review
+              {alert.totalPending} {alert.totalPending === 1 ? "change" : "changes"} to review
             </p>
             <p className="mt-0.5 text-xs text-[var(--easa-color-text-muted)]">
-              The AI scan just completed and found items requiring action.
+              The latest EASA check found changes that may affect your manuals.
             </p>
           </div>
         </div>
@@ -224,19 +224,19 @@ export default function PipelineAlertModal() {
         <div className="mb-4 space-y-2 rounded-xl border border-[var(--easa-color-border)] p-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <BookOpen size={13} strokeWidth={1.75} className="text-[var(--easa-color-accent-pink)]" />
-              <span className="text-xs font-medium text-[var(--easa-color-text-primary)]">Book updates required</span>
+              <BookOpen size={13} strokeWidth={1.75} className="text-[var(--easa-color-danger)]" />
+              <span className="text-xs font-medium text-[var(--easa-color-text-primary)]">Need a manual change</span>
             </div>
-            <span className="rounded-full bg-[color-mix(in_srgb,var(--easa-color-accent-pink)_15%,transparent)] px-2 py-0.5 text-xs font-bold text-[var(--easa-color-accent-pink)]">
+            <span className="rounded-full bg-[color-mix(in_srgb,var(--easa-color-danger)_15%,transparent)] px-2 py-0.5 text-xs font-bold text-[var(--easa-color-danger)]">
               {alert.complianceCritical}
             </span>
           </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Newspaper size={13} strokeWidth={1.75} className="text-[var(--easa-color-accent-blue)]" />
-              <span className="text-xs font-medium text-[var(--easa-color-text-secondary)]">Regulatory news &amp; awareness</span>
+              <Newspaper size={13} strokeWidth={1.75} className="text-[var(--easa-color-accent)]" />
+              <span className="text-xs font-medium text-[var(--easa-color-text-secondary)]">For information only</span>
             </div>
-            <span className="rounded-full bg-[color-mix(in_srgb,var(--easa-color-accent-blue)_15%,transparent)] px-2 py-0.5 text-xs font-bold text-[var(--easa-color-accent-blue)]">
+            <span className="rounded-full bg-[color-mix(in_srgb,var(--easa-color-accent)_15%,transparent)] px-2 py-0.5 text-xs font-bold text-[var(--easa-color-accent)]">
               {alert.newsAndAwareness}
             </span>
           </div>
@@ -247,15 +247,15 @@ export default function PipelineAlertModal() {
           <button
             type="button"
             onClick={() => void openQueue(alert.notificationId)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--easa-color-accent-blue)] px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+            className="easa-btn primary flex-1 justify-center gap-1.5 text-sm"
           >
-            Review updates
+            Start reviewing
             <ArrowRight size={14} strokeWidth={2} />
           </button>
           <button
             type="button"
             onClick={() => void dismiss(alert.notificationId)}
-            className="rounded-xl border border-[var(--easa-color-border)] px-3 py-2 text-sm font-medium text-[var(--easa-color-text-secondary)] transition hover:bg-[var(--easa-color-surface-2)]"
+            className="easa-btn secondary text-sm"
           >
             Later
           </button>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X, Loader2, ArrowLeftRight } from "lucide-react";
+import { couldNotLoad } from "@/lib/ui-copy";
 
 interface VersionMeta {
   id: string;
@@ -136,26 +137,26 @@ function formatDateTime(iso: string) {
 
 function sourceLabel(source: string) {
   const map: Record<string, string> = {
-    approved_update: "Approved update",
+    approved_update: "Approved change",
     ai_generated: "AI generated",
     manual: "Manual edit",
     manual_edit: "Manual edit",
-    rollback: "Rollback",
+    rollback: "Restored",
     upload: "Upload",
     approved: "Approved",
-    baseline: "Initial baseline",
-    manual_version: "Manual full-book version",
+    baseline: "First upload",
+    manual_version: "Saved version of the whole manual",
   };
-  if (source.startsWith("ai-finding:")) return "Approved AI finding";
+  if (source.startsWith("ai-finding:")) return "Approved change";
   return map[source] ?? source.replace(/_/g, " ");
 }
 
 function LineGutter({ num, type }: { num: number | null; type: "delete" | "insert" | "equal" }) {
   const color =
     type === "delete"
-      ? "text-[var(--easa-color-accent-red)]"
+      ? "text-[var(--easa-color-danger)]"
       : type === "insert"
-        ? "text-[var(--easa-color-accent-green)]"
+        ? "text-[var(--easa-color-ok)]"
         : "text-[var(--easa-color-text-muted)]";
   return (
     <span
@@ -171,9 +172,9 @@ function renderSpans(spans: WordSpan[] | undefined, fallback: string, side: "del
   return spans.map((span, i) => {
     if (span.type === "equal") return <span key={i}>{span.text}</span>;
     if (span.type === side) {
-      const bg = side === "delete" ? "bg-[rgba(240,92,98,0.35)]" : "bg-[rgba(67,209,123,0.35)]";
+      const bg = side === "delete" ? "bg-[var(--easa-color-danger)]/25" : "bg-[var(--easa-color-ok)]/25";
       return (
-        <mark key={i} className={`rounded-[2px] ${bg}`} style={{ background: undefined }}>
+        <mark key={i} className={`rounded-[2px] ${bg}`}>
           {span.text}
         </mark>
       );
@@ -196,7 +197,7 @@ function SplitView({ diff }: { diff: DiffEntry[] }) {
           return (
             <span
               key={idx}
-              className={`block ${d.type === "delete" ? "bg-[rgba(240,92,98,0.12)] text-[var(--easa-color-accent-red)]" : ""}`}
+              className={`block ${d.type === "delete" ? "bg-[var(--easa-color-danger-soft)] text-[var(--easa-color-danger)]" : ""}`}
             >
               <LineGutter num={num} type={d.type} />
               <span className="mr-1 select-none opacity-60">{d.type === "delete" ? "−" : " "}</span>
@@ -211,7 +212,7 @@ function SplitView({ diff }: { diff: DiffEntry[] }) {
           return (
             <span
               key={idx}
-              className={`block ${d.type === "insert" ? "bg-[rgba(67,209,123,0.12)] text-[var(--easa-color-accent-green)]" : ""}`}
+              className={`block ${d.type === "insert" ? "bg-[var(--easa-color-ok-soft)] text-[var(--easa-color-ok)]" : ""}`}
             >
               <LineGutter num={num} type={d.type} />
               <span className="mr-1 select-none opacity-60">{d.type === "insert" ? "+" : " "}</span>
@@ -238,9 +239,9 @@ function UnifiedView({ diff }: { diff: DiffEntry[] }) {
             key={idx}
             className={`block ${
               d.type === "delete"
-                ? "bg-[rgba(240,92,98,0.12)] text-[var(--easa-color-accent-red)]"
+                ? "bg-[var(--easa-color-danger-soft)] text-[var(--easa-color-danger)]"
                 : d.type === "insert"
-                  ? "bg-[rgba(67,209,123,0.12)] text-[var(--easa-color-accent-green)]"
+                  ? "bg-[var(--easa-color-ok-soft)] text-[var(--easa-color-ok)]"
                   : ""
             }`}
           >
@@ -285,7 +286,7 @@ export default function ComparePanel({ v1, v2, onClose }: Props) {
           const d = annotateDiff(diffLines(left.body.split("\n"), right.body.split("\n")));
           setDiff(d);
         })
-        .catch((e) => setError(typeof e === "string" ? e : "Failed to load versions"))
+        .catch((e) => setError(typeof e === "string" ? e : couldNotLoad("these versions")))
         .finally(() => setLoading(false));
     }, 0);
 
@@ -306,7 +307,7 @@ export default function ComparePanel({ v1, v2, onClose }: Props) {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] px-5 py-3">
         <div className="flex items-center gap-2">
-          <ArrowLeftRight size={16} strokeWidth={1.75} className="text-[var(--easa-color-accent-teal)]" />
+          <ArrowLeftRight size={16} strokeWidth={1.75} className="text-[var(--easa-color-accent)]" />
           <h2 className="text-sm font-semibold">
             Compare versions
             {sectionLabel ? `: ${sectionLabel}` : ""}
@@ -317,14 +318,14 @@ export default function ComparePanel({ v1, v2, onClose }: Props) {
             <div className="flex overflow-hidden rounded-lg border border-[var(--easa-color-border)]">
               <button
                 type="button"
-                className={`px-3 py-1.5 text-xs font-medium transition ${viewMode === "split" ? "bg-[var(--easa-color-brand-primary)] text-white" : "text-[var(--easa-color-text-secondary)] hover:bg-[var(--easa-color-surface-3)]"}`}
+                className={`px-3 py-1.5 text-xs font-medium transition ${viewMode === "split" ? "bg-[var(--easa-color-accent)] text-[var(--easa-color-on-accent)]" : "text-[var(--easa-color-text-secondary)] hover:bg-[var(--easa-color-surface-3)]"}`}
                 onClick={() => setViewMode("split")}
               >
                 Split
               </button>
               <button
                 type="button"
-                className={`px-3 py-1.5 text-xs font-medium transition ${viewMode === "unified" ? "bg-[var(--easa-color-brand-primary)] text-white" : "text-[var(--easa-color-text-secondary)] hover:bg-[var(--easa-color-surface-3)]"}`}
+                className={`px-3 py-1.5 text-xs font-medium transition ${viewMode === "unified" ? "bg-[var(--easa-color-accent)] text-[var(--easa-color-on-accent)]" : "text-[var(--easa-color-text-secondary)] hover:bg-[var(--easa-color-surface-3)]"}`}
                 onClick={() => setViewMode("unified")}
               >
                 Unified
@@ -345,9 +346,9 @@ export default function ComparePanel({ v1, v2, onClose }: Props) {
       {/* Version metadata strip */}
       <div className="grid grid-cols-2 divide-x divide-[var(--easa-color-border)] border-b border-[var(--easa-color-border)]">
         {([v1, v2] as VersionMeta[]).map((v, i) => (
-          <div key={v.id} className={`px-4 py-2 ${i === 0 ? "bg-[color-mix(in_srgb,var(--easa-color-accent-red)_5%,transparent)]" : "bg-[color-mix(in_srgb,var(--easa-color-accent-green)_5%,transparent)]"}`}>
+          <div key={v.id} className={`px-4 py-2 ${i === 0 ? "bg-[color-mix(in_srgb,var(--easa-color-danger)_5%,transparent)]" : "bg-[color-mix(in_srgb,var(--easa-color-ok)_5%,transparent)]"}`}>
             <p className="text-xs font-semibold">
-              <span className={`mr-2 ${i === 0 ? "text-[var(--easa-color-accent-red)]" : "text-[var(--easa-color-accent-green)]"}`}>
+              <span className={`mr-2 ${i === 0 ? "text-[var(--easa-color-danger)]" : "text-[var(--easa-color-ok)]"}`}>
                 {i === 0 ? "Before (v" : "After (v"}{v.versionNumber})
               </span>
               <span className="font-normal text-[var(--easa-color-text-muted)]">
@@ -371,7 +372,7 @@ export default function ComparePanel({ v1, v2, onClose }: Props) {
 
       {error && (
         <div className="p-6">
-          <p className="text-sm text-[var(--easa-color-accent-pink)]">{error}</p>
+          <p className="text-sm text-[var(--easa-color-danger)]">{error}</p>
         </div>
       )}
 
@@ -389,10 +390,10 @@ export default function ComparePanel({ v1, v2, onClose }: Props) {
 
           {/* Stats footer */}
           <div className="flex items-center gap-4 border-t border-[var(--easa-color-border)] px-5 py-2 text-xs text-[var(--easa-color-text-muted)]">
-            <span className="text-[var(--easa-color-accent-green)]">
+            <span className="text-[var(--easa-color-ok)]">
               + {diff.filter((d) => d.type === "insert").length} added
             </span>
-            <span className="text-[var(--easa-color-accent-red)]">
+            <span className="text-[var(--easa-color-danger)]">
               − {diff.filter((d) => d.type === "delete").length} removed
             </span>
             <span>

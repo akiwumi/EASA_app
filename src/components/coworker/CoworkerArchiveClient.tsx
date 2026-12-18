@@ -33,7 +33,7 @@ export default function CoworkerArchiveClient() {
       <section className="easa-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--easa-color-brand-light)] text-[var(--easa-color-brand-primary)]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--easa-color-accent-soft)] text-[var(--easa-color-accent)]">
               <Archive size={20} strokeWidth={1.75} />
             </div>
             <div>
@@ -48,7 +48,7 @@ export default function CoworkerArchiveClient() {
       </section>
 
       {loadError || error ? (
-        <p className="rounded-[18px] border border-[var(--easa-color-border)] bg-white px-4 py-3 text-sm text-[var(--easa-color-accent-pink)]">
+        <p className="rounded-[18px] border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] px-4 py-3 text-sm text-[var(--easa-color-danger)]">
           {loadError || error}
         </p>
       ) : null}
@@ -76,7 +76,7 @@ export default function CoworkerArchiveClient() {
                 <button
                   type="button"
                   disabled={loading}
-                  className="easa-btn secondary gap-2 text-xs text-[var(--easa-color-accent-pink)]"
+                  className="easa-btn secondary gap-2 text-xs text-[var(--easa-color-danger)]"
                   onClick={() => {
                     if (window.confirm("Permanently delete this Henry conversation? This cannot be undone.")) {
                       void deleteArchivedConversation(conversation.id);

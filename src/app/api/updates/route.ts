@@ -17,6 +17,8 @@ function isRangeNotSatisfiableError(error: { code?: string | null; message?: str
   return error.code === "PGRST103" || /requested range not satisfiable/i.test(error.message ?? "");
 }
 
+const DONE_STATUSES = ["approved", "boneyard", "rejected"];
+
 async function getOrgContext() {
   return getOrgAccessContext();
 }
@@ -245,6 +247,8 @@ export async function GET(request: Request) {
   const classification = searchParams.get("classification");
   const regulation = searchParams.get("regulation");
   const actionOnly = searchParams.get("actionOnly") === "1";
+  // done=1 lists decided items (approved, dismissed, rejected) for the inbox's Done tab.
+  const doneOnly = !actionOnly && searchParams.get("done") === "1";
   const hasDraft = searchParams.get("hasDraft");
   const page = Math.max(1, Number(searchParams.get("page") ?? 1));
   const limit = Math.min(100, Math.max(10, Number(searchParams.get("limit") ?? 50)));
@@ -257,7 +261,7 @@ export async function GET(request: Request) {
   const untypedAdmin = admin as unknown as UntypedSupabaseClient;
   const applyFilters = (query: FilterableQuery, includeRegulation = false) => {
     let next: FilterableQuery = query
-      .order("created_at", { ascending: false })
+      .order(doneOnly ? "updated_at" : "created_at", { ascending: false })
       .range(queryOffset, queryOffset + queryLimit - 1);
     if (ctx.orgId) next = next.eq("organization_id", ctx.orgId);
     if (actionOnly) {
@@ -265,6 +269,8 @@ export async function GET(request: Request) {
       next = next.gte("created_at", actionableSince);
       if (hasDraft === "1") next = next.not("ai_suggested_text", "is", null);
       if (hasDraft === "0") next = next.is("ai_suggested_text", null);
+    } else if (doneOnly) {
+      next = next.in("status", DONE_STATUSES);
     } else if (status) {
       next = next.eq("status", status);
     } else {
@@ -286,6 +292,8 @@ export async function GET(request: Request) {
       query = query.gte("created_at", actionableSince);
       if (hasDraft === "1") query = query.not("ai_suggested_text", "is", null);
       if (hasDraft === "0") query = query.is("ai_suggested_text", null);
+    } else if (doneOnly) {
+      query = query.in("status", DONE_STATUSES);
     } else if (status) {
       query = query.eq("status", status);
     } else {

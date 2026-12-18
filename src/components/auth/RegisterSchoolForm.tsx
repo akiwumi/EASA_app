@@ -151,8 +151,8 @@ export default function RegisterSchoolForm({
           <p
             className={`mt-4 text-sm ${
               status === "success"
-                ? "text-[var(--easa-color-brand-primary)]"
-                : "text-[var(--easa-color-accent-orange)]"
+                ? "text-[var(--easa-color-accent)]"
+                : "text-[var(--easa-color-warn)]"
             }`}
           >
             {message}
@@ -161,7 +161,7 @@ export default function RegisterSchoolForm({
 
         <div className="mt-6 flex min-w-0 flex-col gap-2 text-sm text-[var(--easa-color-text-muted)] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           <span>Already have a school workspace?</span>
-          <Link className="font-medium text-[var(--easa-color-brand-primary)]" href="/">
+          <Link className="font-medium text-[var(--easa-color-accent)]" href="/">
             Sign in
           </Link>
         </div>

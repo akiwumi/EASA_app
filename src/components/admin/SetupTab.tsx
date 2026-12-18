@@ -155,7 +155,7 @@ export default function SetupTab({
             Checking your setup...
           </div>
         ) : error ? (
-          <p className="mt-6 text-sm text-[var(--easa-color-accent-pink)]">{error}</p>
+          <p className="mt-6 text-sm text-[var(--easa-color-danger)]">{error}</p>
         ) : status ? (
           <div className="mt-6 space-y-5">
             <div className="rounded-[18px] border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] p-4">
@@ -181,7 +181,7 @@ export default function SetupTab({
                     {item.done ? (
                       <CheckCircle2
                         size={18}
-                        className="text-[var(--easa-color-accent-green)]"
+                        className="text-[var(--easa-color-ok)]"
                       />
                     ) : (
                       <Circle

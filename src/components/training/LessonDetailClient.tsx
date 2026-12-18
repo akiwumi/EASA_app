@@ -8,6 +8,7 @@ import type {
   LessonDocumentRow,
   TrainingLessonRow,
 } from "@/services/training";
+import { couldNot } from "@/lib/ui-copy";
 
 function unwrapName(value: LessonDocumentRow["flightbooks"]) {
   if (Array.isArray(value)) return value[0]?.name ?? null;
@@ -61,7 +62,7 @@ export default function LessonDetailClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      setMessage(`Error: ${json.error ?? "Failed to attach document"}`);
+      setMessage(couldNot("attach the reading", json.error));
       setSaving(false);
       return;
     }
@@ -76,7 +77,7 @@ export default function LessonDetailClient({
             <p className="text-xs uppercase tracking-[0.16em] text-[var(--easa-color-text-muted)]">
               {lesson.lesson_code || "Lesson"} · {lesson.lesson_type}
             </p>
-            <h1 className="easa-h1-mobile-app mt-2 text-2xl font-semibold">{lesson.title}</h1>
+            <h1 className="easa-page-title mt-2">{lesson.title}</h1>
             <p className="mt-2 max-w-2xl text-sm text-[var(--easa-color-text-muted)]">
               {lesson.description || "No description yet."}
             </p>
@@ -127,7 +128,7 @@ export default function LessonDetailClient({
             <button className="easa-btn primary" disabled={saving || !flightbookSectionId} onClick={attachDocument}>
               {saving ? "Saving…" : "Attach reading"}
             </button>
-            {message && <p className="text-sm text-[var(--easa-color-accent-pink)]">{message}</p>}
+            {message && <p className="text-sm text-[var(--easa-color-danger)]">{message}</p>}
           </div>
         </div>
       )}
@@ -147,7 +148,7 @@ export default function LessonDetailClient({
 
         {documents.length === 0 ? (
           <p className="mt-4 text-sm text-[var(--easa-color-text-muted)]">
-            No reading attached yet.
+            No reading attached yet. Pick a manual section above to attach it.
           </p>
         ) : (
           <div className="mt-4 space-y-3">

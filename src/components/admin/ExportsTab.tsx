@@ -84,9 +84,9 @@ export default function ExportsTab() {
   return (
     <div className="space-y-6">
       <div className="easa-card p-6">
-        <h2 className="text-base font-semibold">Audit and training exports</h2>
+        <h2 className="text-base font-semibold">Records and versions</h2>
         <p className="mt-1 max-w-2xl text-sm text-[var(--easa-color-text-muted)]">
-          Export manual-version history and training records without pulling data manually from Supabase. This is the Phase 9 operational handoff layer for audit and onboarding work.
+          Download your manual history and training records as files you can hand to an inspector.
         </p>
 
         <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -158,8 +158,8 @@ export default function ExportsTab() {
               >
                 <div>
                   <Link
-                    href={`/flightbooks/${item.flightbookId}`}
-                    className="text-sm font-medium text-[var(--easa-color-text-primary)] transition hover:text-[var(--easa-color-brand-primary)]"
+                    href={`/manuals/${item.flightbookId}`}
+                    className="text-sm font-medium text-[var(--easa-color-text-primary)] transition hover:text-[var(--easa-color-accent)]"
                   >
                     {item.name}
                   </Link>

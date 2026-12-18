@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { TrainingLessonRow, TrainingPhaseRow, TrainingProgrammeRow } from "@/services/training";
+import { couldNot } from "@/lib/ui-copy";
 
 export default function ProgrammeDetailClient({
   programme,
@@ -54,7 +55,7 @@ export default function ProgrammeDetailClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      setPhaseMessage(`Error: ${json.error ?? "Failed to create phase"}`);
+      setPhaseMessage(couldNot("add the phase", json.error));
       setPhaseSaving(false);
       return;
     }
@@ -79,7 +80,7 @@ export default function ProgrammeDetailClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      setLessonMessage(`Error: ${json.error ?? "Failed to create lesson"}`);
+      setLessonMessage(couldNot("add the lesson", json.error));
       setLessonSaving(false);
       return;
     }
@@ -94,7 +95,7 @@ export default function ProgrammeDetailClient({
             <p className="text-xs uppercase tracking-[0.16em] text-[var(--easa-color-text-muted)]">
               {programme.code || "Programme"}
             </p>
-            <h1 className="easa-h1-mobile-app mt-2 text-2xl font-semibold">{programme.name}</h1>
+            <h1 className="easa-page-title mt-2">{programme.name}</h1>
             <p className="mt-2 max-w-2xl text-sm text-[var(--easa-color-text-muted)]">
               {programme.description || "No description yet."}
             </p>
@@ -125,7 +126,7 @@ export default function ProgrammeDetailClient({
               <button className="easa-btn primary" disabled={phaseSaving || !phaseTitle.trim()} onClick={createPhase}>
                 {phaseSaving ? "Creating…" : "Create phase"}
               </button>
-              {phaseMessage && <p className="text-sm text-[var(--easa-color-accent-pink)]">{phaseMessage}</p>}
+              {phaseMessage && <p className="text-sm text-[var(--easa-color-danger)]">{phaseMessage}</p>}
             </div>
           </div>
 
@@ -171,7 +172,7 @@ export default function ProgrammeDetailClient({
               <button className="easa-btn primary" disabled={lessonSaving || !lessonTitle.trim()} onClick={createLesson}>
                 {lessonSaving ? "Creating…" : "Create lesson"}
               </button>
-              {lessonMessage && <p className="text-sm text-[var(--easa-color-accent-pink)]">{lessonMessage}</p>}
+              {lessonMessage && <p className="text-sm text-[var(--easa-color-danger)]">{lessonMessage}</p>}
             </div>
           </div>
         </div>

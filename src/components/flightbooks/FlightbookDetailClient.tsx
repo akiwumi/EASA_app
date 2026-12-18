@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { couldNot } from "@/lib/ui-copy";
 
 type SectionComment = {
   id: string;
@@ -77,11 +78,11 @@ export default function FlightbookDetailClient({
     });
     const json = await res.json();
     if (!res.ok) {
-      setMessage(`Error: ${json.error ?? "Failed to save metadata"}`);
+      setMessage(couldNot("save the details", json.error));
       setSaving(false);
       return;
     }
-    setMessage("Metadata saved.");
+    setMessage("Details saved.");
     setSaving(false);
   }
 
@@ -107,13 +108,13 @@ export default function FlightbookDetailClient({
         <div className="easa-card p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold">Manual metadata</h2>
+              <h2 className="text-lg font-semibold">Manual details</h2>
               <p className="text-sm text-[var(--easa-color-text-muted)]">
                 Add tags and operating context so this manual is easier to find and use in training workflows.
               </p>
             </div>
             {message && (
-              <p className={`text-sm ${message.startsWith("Error") ? "text-[var(--easa-color-accent-pink)]" : "text-[var(--easa-color-accent-green)]"}`}>
+              <p className={`text-sm ${message.startsWith("Could not") ? "text-[var(--easa-color-danger)]" : "text-[var(--easa-color-ok)]"}`}>
                 {message}
               </p>
             )}
@@ -135,7 +136,7 @@ export default function FlightbookDetailClient({
           />
           <div className="mt-3">
             <button className="easa-btn primary" disabled={saving} onClick={saveMetadata}>
-              {saving ? "Saving…" : "Save metadata"}
+              {saving ? "Saving…" : "Save details"}
             </button>
           </div>
         </div>
@@ -184,7 +185,7 @@ export default function FlightbookDetailClient({
               <div className="flex flex-wrap gap-2">
                 {section.pendingUpdateCount > 0 && (
                   <Link
-                    href={`/updates?section=${section.id}`}
+                    href={`/inbox?section=${section.id}`}
                     className="easa-badge is-orange hover:opacity-80"
                     title="View pending regulatory updates for this section"
                   >
@@ -207,7 +208,7 @@ export default function FlightbookDetailClient({
             {section.linkedLessons.length > 0 && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {section.linkedLessons.map((lesson) => (
-                  <span key={lesson.id} className={`rounded-full px-3 py-2 text-sm ${lesson.required ? "bg-[color-mix(in_srgb,var(--easa-color-accent-blue)_16%,transparent)] text-[var(--easa-color-accent-blue)]" : "bg-[var(--easa-color-surface-2)] text-[var(--easa-color-text-secondary)]"}`}>
+                  <span key={lesson.id} className={`rounded-full px-3 py-2 text-sm ${lesson.required ? "bg-[color-mix(in_srgb,var(--easa-color-accent)_16%,transparent)] text-[var(--easa-color-accent)]" : "bg-[var(--easa-color-surface-2)] text-[var(--easa-color-text-secondary)]"}`}>
                     {(lesson.lesson_code ? `${lesson.lesson_code} · ` : "") + lesson.title}
                   </span>
                 ))}
@@ -224,7 +225,7 @@ export default function FlightbookDetailClient({
 
               {section.comments.length === 0 ? (
                 <p className="mt-3 text-sm text-[var(--easa-color-text-muted)]">
-                  {commentsReady ? "No comments yet." : "Comments will appear after the Phase 5 migration is applied."}
+                  {commentsReady ? "No comments yet. Add one to leave a note for your team." : "Comments are not switched on for your school yet."}
                 </p>
               ) : (
                 <div className="mt-3 space-y-3">

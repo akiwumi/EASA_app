@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, XCircle, RotateCcw, Copy, ExternalLink, Loader2, GitCompare, AlertCircle } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, ExternalLink, Keyboard, Loader2, Pencil, RotateCcw, X } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { diffLines, hasChanges } from "@/lib/utils/text-diff";
-import { confidenceConfig, getConfidenceLevel } from "@/lib/utils/confidence";
+import { diffLines } from "@/lib/utils/text-diff";
+import { getConfidenceLevel } from "@/lib/utils/confidence";
+import { formatDay, formatDayTime } from "@/lib/utils/format-date";
+import { REVIEW } from "@/lib/ui-copy";
 
 function decodeAndStripHtml(raw: string): string {
-  // Repeatedly decode HTML entities until stable (handles double-encoding like &amp;lt;)
   let text = raw;
   for (let i = 0; i < 3; i++) {
     const decoded = text
@@ -21,7 +23,6 @@ function decodeAndStripHtml(raw: string): string {
     if (decoded === text) break;
     text = decoded;
   }
-  // Strip any remaining HTML tags
   return text.replace(/<[^>]*>/g, " ").replace(/\s{2,}/g, " ").trim();
 }
 
@@ -30,22 +31,6 @@ interface Note {
   body: string;
   author_email: string | null;
   created_at: string;
-}
-
-interface GenerateResult {
-  suggestedText?: string;
-  error?: string;
-}
-
-async function readJsonSafely(res: Response) {
-  const text = await res.text();
-  if (!text) return null;
-
-  try {
-    return JSON.parse(text) as GenerateResult;
-  } catch {
-    return { error: text };
-  }
 }
 
 interface Props {
@@ -57,13 +42,11 @@ interface Props {
   aiRationale: string | null;
   aiSuggestedText: string | null;
   flightbookSectionId: string | null;
-  // Reg change
   regPart: string | null;
   sectionRef: string | null;
   changeType: string;
   diffText: string | null;
   findingId: string | null;
-  // RSS/finding
   rssTitle: string | null;
   rssSummary: string | null;
   rssLink: string | null;
@@ -71,7 +54,6 @@ interface Props {
   aiImpact: string | null;
   aiConfidence: string | null;
   aiSummary: string | null;
-  // Flight book section
   sectionNumber: string | null;
   sectionTitle: string | null;
   sectionBody: string | null;
@@ -87,43 +69,128 @@ interface Props {
     flightbook_name?: string | null;
     quote?: string | null;
   }>;
+  /** Pending review items with a draft, in inbox order. Drives "3 left" and auto-advance. */
+  queueIds?: string[];
 }
 
-type ReviewSection = "trigger" | "match" | "draft";
+const CONFIDENCE_WORD = { high: "High", medium: "Medium", low: "Low" } as const;
 
-type SwipeIntent = "approve" | "dismiss" | null;
-
-function riskBadgeClass(risk: string) {
-  if (risk === "high") return "easa-badge is-red";
-  if (risk === "medium") return "easa-badge is-orange";
-  return "easa-badge is-green";
+function riskTone(risk: string) {
+  if (risk === "high") return "is-risk-high";
+  if (risk === "medium") return "is-risk-medium";
+  return "is-risk-low";
 }
 
-function statusBadgeClass(status: string) {
-  if (status === "approved") return "easa-badge is-green";
-  if (status === "rejected") return "easa-badge is-red";
-  if (status === "watchlist") return "easa-badge is-blue";
-  if (status === "boneyard") return "easa-badge is-muted";
-  return "easa-badge is-orange";
+function isTypingTarget(target: EventTarget | null) {
+  const el = target as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
 }
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+type DiffSegment =
+  | { kind: "same"; lines: string[] }
+  | { kind: "change"; removed: string[]; added: string[] };
+
+const CONTEXT_LINES = 2;
+
+function buildSegments(current: string, proposed: string): DiffSegment[] {
+  const segments: DiffSegment[] = [];
+  for (const t of diffLines(current, proposed)) {
+    const last = segments[segments.length - 1];
+    if (t.type === "equal") {
+      if (last?.kind === "same") last.lines.push(t.text);
+      else segments.push({ kind: "same", lines: [t.text] });
+    } else {
+      const seg = last?.kind === "change" ? last : null;
+      const target = seg ?? { kind: "change" as const, removed: [], added: [] };
+      if (!seg) segments.push(target);
+      if (t.type === "delete") target.removed.push(t.text);
+      else target.added.push(t.text);
+    }
+  }
+  return segments;
 }
 
-function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function DiffLines({ lines, tone }: { lines: string[]; tone?: "removed" | "added" }) {
+  if (lines.length === 0) return <div aria-hidden className="min-h-[1.5rem]" />;
+  const cls =
+    tone === "removed"
+      ? "rounded-sm bg-[var(--easa-color-danger-soft)] px-1 text-[var(--easa-color-danger)] line-through decoration-1"
+      : tone === "added"
+        ? "rounded-sm bg-[var(--easa-color-ok-soft)] px-1 text-[var(--easa-color-ok)]"
+        : "";
+  return (
+    <div className={cls}>
+      {lines.map((l, i) => (
+        <div key={i}>{l || "\u00a0"}</div>
+      ))}
+    </div>
+  );
+}
+
+function FoldedSame({ lines, isFirst, isLast }: { lines: string[]; isFirst: boolean; isLast: boolean }) {
+  const [open, setOpen] = useState(false);
+  const head = isFirst ? 0 : CONTEXT_LINES;
+  const tail = isLast ? 0 : CONTEXT_LINES;
+  const hidden = lines.length - head - tail;
+  if (open || hidden <= 3) {
+    return (
+      <div className="grid gap-x-6 text-[var(--easa-color-text-secondary)] md:grid-cols-2">
+        <DiffLines lines={lines} />
+        <div className="hidden md:block">
+          <DiffLines lines={lines} />
+        </div>
+      </div>
+    );
+  }
+  const before = lines.slice(0, head);
+  const after = lines.slice(lines.length - tail);
+  return (
+    <div className="text-[var(--easa-color-text-secondary)]">
+      {before.length ? (
+        <div className="grid gap-x-6 md:grid-cols-2">
+          <DiffLines lines={before} />
+          <div className="hidden md:block"><DiffLines lines={before} /></div>
+        </div>
+      ) : null}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="my-1 w-full rounded-md border border-dashed border-[var(--easa-color-border)] py-1 text-xs text-[var(--easa-color-text-muted)] hover:bg-[var(--easa-color-surface-2)]"
+      >
+        {hidden} unchanged {hidden === 1 ? "line" : "lines"}. Show
+      </button>
+      {after.length ? (
+        <div className="grid gap-x-6 md:grid-cols-2">
+          <DiffLines lines={after} />
+          <div className="hidden md:block"><DiffLines lines={after} /></div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SideBySide({ current, proposed }: { current: string; proposed: string }) {
+  const segments = useMemo(() => buildSegments(current, proposed), [current, proposed]);
+  const changed = segments.some((s) => s.kind === "change");
+  return (
+    <div className="max-h-[32rem] overflow-auto text-sm leading-relaxed whitespace-pre-wrap md:col-span-2">
+      {!changed ? (
+        <p className="text-[var(--easa-color-text-muted)]">The draft is the same as the current text.</p>
+      ) : null}
+      {segments.map((seg, i) =>
+        seg.kind === "same" ? (
+          <FoldedSame key={i} lines={seg.lines} isFirst={i === 0} isLast={i === segments.length - 1} />
+        ) : (
+          <div key={i} className="my-1 grid gap-x-6 gap-y-1 md:grid-cols-2">
+            <DiffLines lines={seg.removed} tone="removed" />
+            <DiffLines lines={seg.added} tone="added" />
+          </div>
+        ),
+      )}
+    </div>
+  );
 }
 
 export default function DiffViewer({
@@ -137,14 +204,12 @@ export default function DiffViewer({
   flightbookSectionId,
   regPart,
   sectionRef,
-  changeType,
   diffText,
   findingId,
   rssTitle,
   rssSummary,
   rssLink,
   publishedAt,
-  aiImpact,
   aiConfidence,
   aiSummary,
   sectionNumber,
@@ -154,824 +219,589 @@ export default function DiffViewer({
   canManage = false,
   whyThisSection,
   sourceCitations = [],
+  queueIds = [],
 }: Props) {
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
   const [suggestedText, setSuggestedText] = useState(initialSuggestedText);
   const [draftText, setDraftText] = useState(initialSuggestedText ?? "");
 
-  // Notes state
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [notesLoading, setNotesLoading] = useState(true);
-  const [noteBody, setNoteBody] = useState("");
-  const [noteSubmitting, setNoteSubmitting] = useState(false);
-  const [noteError, setNoteError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"view" | "edit" | "dismiss">("view");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [allDone, setAllDone] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(false);
 
-  // Action state
-  const [actionLoading, setActionLoading] = useState(false);
-  const [actionMsg, setActionMsg] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-
-  // Inline inputs for reject / revision
-  const [rejectOpen, setRejectOpen] = useState(false);
-  const [rejectMode, setRejectMode] = useState<"item" | "future">("item");
   const [dismissReason, setDismissReason] = useState("This regulation part does not apply to our operation.");
-  const [revisionOpen, setRevisionOpen] = useState(false);
+  const [hideFuture, setHideFuture] = useState(false);
   const [revisionNote, setRevisionNote] = useState("");
-
-  // AI generate state
   const [generating, setGenerating] = useState(false);
-  const [generateError, setGenerateError] = useState<string | null>(null);
 
-  // Copied state for suggested text
-  const [copied, setCopied] = useState(false);
-
-  // Inline diff toggle
-  const [showDiff, setShowDiff] = useState(false);
-  const [activeSection, setActiveSection] = useState<ReviewSection>("trigger");
-  const [swipeIntent, setSwipeIntent] = useState<SwipeIntent>(null);
-  const touchStartXRef = useRef<number | null>(null);
-
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [noteBody, setNoteBody] = useState("");
+  const [noteBusy, setNoteBusy] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const realtimeRef = useRef<any>(null);
+  const draftRef = useRef<HTMLTextAreaElement>(null);
+  const dismissRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setDraftText(suggestedText ?? "");
-  }, [suggestedText]);
+    const target = mode === "dismiss" ? dismissRef.current : mode === "edit" ? draftRef.current : null;
+    if (!target) return;
+    target.scrollIntoView({ block: "center", behavior: "smooth" });
+    target.focus({ preventScroll: true });
+  }, [mode]);
+
+  // Position in the queue.
+  const index = queueIds.indexOf(updateId);
+  const prevId = index > 0 ? queueIds[index - 1] : null;
+  const nextInOrder = index >= 0 ? queueIds[index + 1] ?? null : queueIds[0] ?? null;
+  const remaining = index >= 0 ? queueIds.length : queueIds.length + 1;
+  // The next item after a decision: the one after this, else wrap to the first one still open.
+  const nextAfterDecision = nextInOrder ?? queueIds.find((id) => id !== updateId) ?? null;
+
+  const decided = status === "approved" || status === "boneyard" || status === "rejected";
+  const confidenceLevel = getConfidenceLevel(confidenceScore, aiConfidence);
+  const canAct = canManage && !decided && !busy;
 
   const loadNotes = useCallback(async () => {
-    if (!updateId) {
-      setNotes([]);
-      setNotesLoading(false);
-      return;
-    }
-
-    setNotesLoading(true);
     try {
       const res = await fetch(`/api/notes?updateId=${updateId}`);
       const json = await res.json();
       setNotes(json.notes ?? []);
     } catch {
-      // best-effort
-    } finally {
-      setNotesLoading(false);
+      // notes are best-effort
     }
   }, [updateId]);
 
   useEffect(() => {
-    loadNotes();
-  }, [loadNotes]);
+    let cancelled = false;
+    fetch(`/api/notes?updateId=${updateId}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (!cancelled) setNotes(json.notes ?? []);
+      })
+      .catch(() => {
+        // notes are best-effort
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [updateId]);
 
-  // Realtime — live note inserts from other users
   useEffect(() => {
-    if (!updateId) return;
-
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-
     let cancelled = false;
-
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (cancelled || !user) return;
-
-      const channel = supabase
+      realtimeRef.current = supabase
         .channel(`notes:${updateId}`)
         .on(
           "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "update_notes",
-            filter: `proposed_update_id=eq.${updateId}`,
-          },
+          { event: "INSERT", schema: "public", table: "update_notes", filter: `proposed_update_id=eq.${updateId}` },
           (payload) => {
             const note = payload.new as Note;
-            setNotes((prev) => {
-              if (prev.some((n) => n.id === note.id)) return prev;
-              return [...prev, note];
-            });
+            setNotes((prev) => (prev.some((n) => n.id === note.id) ? prev : [...prev, note]));
           },
         )
         .subscribe();
-
-      realtimeRef.current = channel;
     });
-
     return () => {
       cancelled = true;
       if (realtimeRef.current) {
-        const sb = getSupabaseBrowserClient();
-        sb?.removeChannel(realtimeRef.current);
+        getSupabaseBrowserClient()?.removeChannel(realtimeRef.current);
         realtimeRef.current = null;
       }
     };
   }, [updateId]);
 
+  const advance = useCallback(() => {
+    if (nextAfterDecision) {
+      router.push(`/inbox/${nextAfterDecision}`);
+    } else {
+      setAllDone(true);
+      router.refresh();
+    }
+  }, [nextAfterDecision, router]);
+
+  const approve = useCallback(async () => {
+    if (!canAct) return;
+    setBusy(true);
+    setError(null);
+    const body: Record<string, unknown> = { ids: [updateId], action: "approved" };
+    if (flightbookSectionId && draftText.trim()) {
+      body.flightbookSectionId = flightbookSectionId;
+      body.aiSuggestedText = draftText.trim();
+      body.clearAfterApproval = true;
+    }
+    try {
+      const res = await fetch("/api/updates", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(
+          json.conflict
+            ? "Someone changed this section of the manual after the draft was written. Check the current text, then approve again."
+            : (json.error ?? "The approval did not save. Try again."),
+        );
+        setBusy(false);
+        return;
+      }
+      setStatus("approved");
+      advance();
+    } catch {
+      setError("The connection dropped before the approval saved. Try again.");
+      setBusy(false);
+    }
+  }, [advance, canAct, draftText, flightbookSectionId, updateId]);
+
+  const dismiss = useCallback(async () => {
+    if (!canAct) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/findings/mark-not-relevant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          findingId,
+          proposedUpdateId: updateId,
+          dismissalReason: dismissReason,
+          ...(hideFuture ? { filterRegPart: regPart, filterCategory: classification } : {}),
+        }),
+      });
+      const payload = await res.json().catch(() => ({} as { error?: string }));
+      if (!res.ok) {
+        setError(payload.error ?? "That did not save. Try again.");
+        setBusy(false);
+        return;
+      }
+      setStatus("boneyard");
+      advance();
+    } catch {
+      setError("The connection dropped before that saved. Try again.");
+      setBusy(false);
+    }
+  }, [advance, canAct, classification, dismissReason, findingId, hideFuture, regPart, updateId]);
+
+  const requestRevision = useCallback(async () => {
+    if (!canAct) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/updates", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [updateId], action: "revision_requested", comment: revisionNote || undefined }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(json.error ?? "The request did not save. Try again.");
+        setBusy(false);
+        return;
+      }
+      setStatus("revision_requested");
+      advance();
+    } catch {
+      setError("The connection dropped before the request saved. Try again.");
+      setBusy(false);
+    }
+  }, [advance, canAct, revisionNote, updateId]);
+
+  async function generateDraft() {
+    if (!findingId) return;
+    setGenerating(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/findings/generate-update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ findingId, notes: notes.length > 0 ? notes.map((n) => n.body) : undefined }),
+      });
+      const text = await res.text();
+      const json = text ? (JSON.parse(text) as { suggestedText?: string; error?: string }) : null;
+      if (!res.ok || json?.error) setError(json?.error ?? "The AI could not write a draft. Try again in a minute.");
+      else {
+        setSuggestedText(json?.suggestedText ?? null);
+        setDraftText(json?.suggestedText ?? "");
+      }
+    } catch {
+      setError("The AI could not write a draft. Try again in a minute.");
+    }
+    setGenerating(false);
+  }
+
   async function submitNote() {
-    if (!updateId || !noteBody.trim()) return;
-    setNoteSubmitting(true);
-    setNoteError(null);
+    if (!noteBody.trim()) return;
+    setNoteBusy(true);
     const res = await fetch("/api/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ updateId, body: noteBody.trim() }),
     });
-    const json = await res.json();
-    if (!res.ok) {
-      setNoteError(json.error ?? "Failed to add note");
-    } else {
+    if (res.ok) {
       setNoteBody("");
       await loadNotes();
     }
-    setNoteSubmitting(false);
+    setNoteBusy(false);
   }
 
-  async function performAction(action: string, comment?: string) {
-    setActionLoading(true);
-    setActionMsg(null);
-    setActionError(null);
-
-    const body: Record<string, unknown> = { ids: [updateId], action, comment };
-    // When approving, pass section details so the API can apply the text to the flight book
-    if (action === "approved" && flightbookSectionId && draftText.trim()) {
-      body.flightbookSectionId = flightbookSectionId;
-      body.aiSuggestedText = draftText.trim();
-      body.clearAfterApproval = true;
-    }
-
-    const res = await fetch("/api/updates", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      setActionError(
-        json.conflict
-          ? (json.error ?? "The flight book has been updated since this AI update was proposed. Review the current section text before approving.")
-          : (json.error ?? "Action failed"),
-      );
-    } else {
-      setStatus(typeof json.status === "string" ? json.status : action);
-      if (action === "approved") {
-        setSuggestedText(draftText.trim());
-        router.push("/updates");
+  // Keyboard: A approve, E edit, N not relevant, J/K next/previous, ? legend, Esc closes.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === "Escape") {
+        setLegendOpen(false);
+        if (mode !== "view") setMode("view");
+        return;
       }
-      const messages: Record<string, string> = {
-        approved: "Update approved. Flight book section updated.",
-        boneyard: "Update approved, flight book section updated, and queue item archived.",
-        rejected: "Update rejected.",
-        revision_requested: "Revision requested.",
-        watchlist: "Moved to watchlist.",
-        pending: "Reset to pending.",
-      };
-      setActionMsg(messages[action] ?? `Update ${action}.`);
-      setRejectOpen(false);
-      setRevisionOpen(false);
-      setRejectMode("item");
-      setDismissReason("This regulation part does not apply to our operation.");
-      setRevisionNote("");
-    }
-    setActionLoading(false);
-  }
-
-  async function generateDraft() {
-    if (!findingId) {
-      setGenerateError("No AI finding linked to this update.");
-      return;
-    }
-    setGenerating(true);
-    setGenerateError(null);
-
-    try {
-      const res = await fetch("/api/findings/generate-update", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          findingId,
-          notes: notes.length > 0 ? notes.map((n) => n.body) : undefined,
-        }),
-      });
-      const json = await readJsonSafely(res);
-
-      if (!res.ok || json?.error) {
-        setGenerateError(json?.error ?? "AI generation failed");
-      } else {
-        setSuggestedText(json?.suggestedText ?? null);
+      if (isTypingTarget(event.target)) return;
+      const key = event.key.toLowerCase();
+      if (key === "?" || (event.shiftKey && key === "/")) {
+        event.preventDefault();
+        setLegendOpen((o) => !o);
+      } else if (key === "a" && canAct && suggestedText) {
+        event.preventDefault();
+        void approve();
+      } else if (key === "e" && canAct) {
+        event.preventDefault();
+        setMode("edit");
+        window.setTimeout(() => draftRef.current?.focus(), 0);
+      } else if (key === "n" && canAct) {
+        event.preventDefault();
+        setMode("dismiss");
+      } else if (key === "j" && nextInOrder) {
+        event.preventDefault();
+        router.push(`/inbox/${nextInOrder}`);
+      } else if (key === "k" && prevId) {
+        event.preventDefault();
+        router.push(`/inbox/${prevId}`);
       }
-    } catch (error) {
-      setGenerateError(error instanceof Error ? error.message : "AI generation failed");
     }
-    setGenerating(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [approve, canAct, mode, nextInOrder, prevId, router, suggestedText]);
+
+  if (allDone) {
+    return (
+      <div className="py-16 text-center">
+        <span className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--easa-color-ok-soft)] text-[var(--easa-color-ok)]">
+          <Check size={22} strokeWidth={2.4} />
+        </span>
+        <h1 className="easa-page-title">{REVIEW.allDone}</h1>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Link href="/manuals" className="easa-btn primary text-sm">{REVIEW.downloadVersions}</Link>
+          <Link href="/dashboard" className="easa-btn secondary text-sm">Home</Link>
+        </div>
+      </div>
+    );
   }
 
-  async function copyText(text: string) {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
-
-  const actionsDone = status === "approved" || status === "boneyard" || status === "rejected";
-  const confidenceLevel = getConfidenceLevel(confidenceScore, aiConfidence);
-  const confidenceMeta = confidenceConfig[confidenceLevel];
-  const lowConfidence = confidenceLevel === "low";
-  const swipeEnabled = !actionsDone && canManage;
-
-  function onCardTouchStart(event: React.TouchEvent<HTMLDivElement>) {
-    if (!swipeEnabled) return;
-    touchStartXRef.current = event.touches[0]?.clientX ?? null;
-  }
-
-  function onCardTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
-    if (!swipeEnabled) return;
-    if (touchStartXRef.current == null) return;
-    const endX = event.changedTouches[0]?.clientX ?? touchStartXRef.current;
-    const deltaX = endX - touchStartXRef.current;
-    touchStartXRef.current = null;
-    if (Math.abs(deltaX) < 60) return;
-    if (deltaX > 0) {
-      setSwipeIntent("approve");
-      setRejectOpen(false);
-      setRevisionOpen(false);
-    } else {
-      setSwipeIntent("dismiss");
-      setRejectOpen(true);
-      setRejectMode("item");
-      setRevisionOpen(false);
-    }
-  }
+  const regLabel = [regPart, sectionRef ? `§${sectionRef}` : null].filter(Boolean).join(" · ");
+  const sectionLabel = [sectionNumber ? `§${sectionNumber}` : null, sectionTitle].filter(Boolean).join(" ");
+  const whyText = diffText ?? aiSummary;
 
   return (
-    <div className="space-y-6">
-      {/* Badge strip */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={riskBadgeClass(riskLevel)}>{riskLevel} risk</span>
-        <span className="easa-badge is-blue capitalize">{classification.replace(/_/g, " ")}</span>
-        <span className={statusBadgeClass(status)}>{(status === "boneyard" ? "archived" : status).replace(/_/g, " ")}</span>
-        <span className={confidenceMeta.badgeClass}>{confidenceMeta.label}</span>
-        {confidenceScore != null && <span className="easa-badge is-muted">{Math.round(Number(confidenceScore))}%</span>}
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={`easa-btn secondary text-sm ${activeSection === "trigger" ? "ring-1 ring-[var(--easa-color-brand-primary)]" : ""}`}
-          onClick={() => setActiveSection("trigger")}
-        >
-          1) Trigger
-        </button>
-        <button
-          type="button"
-          className={`easa-btn secondary text-sm ${activeSection === "match" ? "ring-1 ring-[var(--easa-color-brand-primary)]" : ""}`}
-          onClick={() => setActiveSection("match")}
-        >
-          2) Match
-        </button>
-        <button
-          type="button"
-          className={`easa-btn secondary text-sm ${activeSection === "draft" ? "ring-1 ring-[var(--easa-color-brand-primary)]" : ""}`}
-          onClick={() => setActiveSection("draft")}
-        >
-          3) Draft
-        </button>
-      </div>
-
-      {/* Trigger + Match */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Left panel — EASA regulatory change */}
-        <div className={`easa-card space-y-4 p-6 ${activeSection !== "trigger" ? "opacity-70" : ""}`}>
-          <h2 className="text-base font-semibold">1) Trigger</h2>
-
-          {/* Reg part + section ref */}
-          <div className="flex flex-wrap gap-2">
-            {regPart && (
-              <span className="easa-badge is-purple">{regPart}</span>
-            )}
-            {sectionRef && (
-              <span className="text-sm text-[var(--easa-color-text-muted)]">§{sectionRef}</span>
-            )}
-            <span className="easa-badge is-muted capitalize">{changeType.replace(/_/g, " ")}</span>
-          </div>
-
-          {/* RSS title */}
-          {rssTitle && (
-            <h3 className="text-sm font-semibold leading-snug">{rssTitle}</h3>
-          )}
-
-          {/* Published date */}
-          {publishedAt && (
-            <p className="text-xs text-[var(--easa-color-text-muted)]">
-              Published {formatDate(publishedAt)}
-            </p>
-          )}
-
-          {/* Diff text / AI analysis summary */}
-          {(diffText || aiSummary) && (
-            <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--easa-color-text-muted)]">
-                AI analysis summary
-              </p>
-              <p className="text-sm leading-relaxed text-[var(--easa-color-text-secondary)]">
-                {diffText ?? aiSummary}
-              </p>
-            </div>
-          )}
-
-          {/* RSS summary */}
-          {rssSummary && (
-            <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--easa-color-text-muted)]">
-                Source summary
-              </p>
-              <p className="text-sm leading-relaxed text-[var(--easa-color-text-secondary)]">
-                {decodeAndStripHtml(rssSummary)}
-              </p>
-            </div>
-          )}
-
-          {/* Source link */}
-          {rssLink && (
-            <a
-              href={rssLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs text-[var(--easa-color-accent-blue)] hover:underline"
-            >
-              <ExternalLink size={13} strokeWidth={1.75} />
-              View source
-            </a>
-          )}
-
-          {/* AI finding: impact + confidence */}
-          {(aiImpact || aiConfidence) && (
-            <div className="flex flex-wrap gap-2 border-t border-[var(--easa-color-border)] pt-4">
-              {aiImpact && (
-                <span className="easa-badge is-orange capitalize">
-                  Impact: {aiImpact}
-                </span>
-              )}
-              {aiConfidence && (
-                <span className="easa-badge is-muted capitalize">
-                  AI confidence: {aiConfidence}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* AI rationale */}
-          {aiRationale && (
-            <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--easa-color-text-muted)]">
-                AI rationale
-              </p>
-              <p className="text-sm leading-relaxed text-[var(--easa-color-text-secondary)]">
-                {aiRationale}
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* Right panel — flight book section */}
-        <div className={`easa-card space-y-4 p-6 ${activeSection !== "match" ? "opacity-70" : ""}`}>
-          <h2 className="text-base font-semibold">2) Match</h2>
-
-          {/* Section identifier */}
-          <div>
-            {(sectionNumber || sectionTitle) && (
-              <p className="font-medium">
-                {sectionNumber ? `§${sectionNumber}` : ""}{" "}
-                {sectionTitle ?? ""}
-              </p>
-            )}
-            {flightbookName && (
-              <p className="mt-0.5 text-xs text-[var(--easa-color-text-muted)]">
-                {flightbookName}
-              </p>
-            )}
-          </div>
-
-          {/* Current section body */}
-          {sectionBody ? (
-            <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--easa-color-text-muted)]">
-                Current text
-              </p>
-              <pre className="max-h-60 overflow-auto rounded-xl border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] p-3 text-xs leading-relaxed whitespace-pre-wrap">
-                {sectionBody}
-              </pre>
-            </div>
-          ) : (
-            <p className="text-sm text-[var(--easa-color-text-muted)]">No section body available.</p>
-          )}
-
-          {whyThisSection ? (
-            <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--easa-color-text-muted)]">
-                Why this section
-              </p>
-              <p className="text-sm leading-relaxed text-[var(--easa-color-text-secondary)]">
-                {whyThisSection}
-              </p>
-            </div>
-          ) : null}
-
-          {sourceCitations.length > 0 ? (
-            <div>
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-[var(--easa-color-text-muted)]">
-                Top source citations
-              </p>
-              <div className="space-y-2">
-                {sourceCitations.slice(0, 3).map((citation, index) => (
-                  <div
-                    key={`${citation.id ?? "citation"}-${index}`}
-                    className="rounded-lg border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] p-2"
-                  >
-                    <p className="text-xs font-medium text-[var(--easa-color-text-secondary)]">
-                      {(citation.kind ?? "source").replace(/_/g, " ")}
-                      {citation.section_number ? ` · §${citation.section_number}` : ""}
-                      {citation.title ? ` · ${citation.title}` : ""}
-                    </p>
-                    {citation.quote ? (
-                      <p className="mt-1 text-xs leading-relaxed text-[var(--easa-color-text-muted)]">
-                        “{citation.quote}”
-                      </p>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-        </div>
-      </div>
-
-      {/* Draft */}
-      <div className={`easa-card space-y-4 p-6 ${activeSection !== "draft" ? "opacity-70" : ""}`}>
-        <h2 className="text-base font-semibold">3) Draft</h2>
-        {suggestedText ? (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium uppercase tracking-wide text-[var(--easa-color-accent-green)]">
-                AI suggested revision
-              </p>
-              <div className="flex items-center gap-1.5">
-                {sectionBody && hasChanges(diffLines(sectionBody, suggestedText)) && (
-                  <button
-                    type="button"
-                    className={`easa-btn secondary flex items-center gap-1.5 px-2 py-1 text-xs ${showDiff ? "ring-1 ring-[var(--easa-color-brand-primary)]" : ""}`}
-                    onClick={() => setShowDiff((v) => !v)}
-                    title="Toggle inline diff"
-                  >
-                    <GitCompare size={13} strokeWidth={1.75} />
-                    {showDiff ? "Hide diff" : "Show diff"}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="easa-btn secondary flex items-center gap-1.5 px-2 py-1 text-xs"
-                  onClick={() => copyText(suggestedText)}
-                >
-                  <Copy size={13} strokeWidth={1.75} />
-                  {copied ? "Copied!" : "Copy"}
-                </button>
-              </div>
-            </div>
-            <p className="text-xs leading-5 text-[var(--easa-color-text-muted)]">
-              AI draft only. Check the source evidence and manual wording before approval.
-              Your approval creates the controlled version.
-            </p>
-
-            <div>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-[var(--easa-color-text-muted)]">
-                Editable draft
-              </p>
-              <textarea
-                className="easa-input w-full resize-y text-sm leading-relaxed"
-                rows={10}
-                value={draftText}
-                onChange={(event) => setDraftText(event.target.value)}
-                disabled={!canManage || actionLoading || actionsDone}
-              />
-            </div>
-
-            {showDiff && sectionBody ? (
-              <div className="max-h-72 overflow-auto rounded-xl border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] p-3 font-mono text-xs leading-relaxed">
-                {diffLines(sectionBody, draftText).map((token, i) => (
-                  <div
-                    key={i}
-                    className={
-                      token.type === "delete"
-                        ? "bg-[color-mix(in_srgb,var(--easa-color-accent-pink)_15%,transparent)] text-[var(--easa-color-accent-pink)] line-through"
-                        : token.type === "insert"
-                        ? "bg-[color-mix(in_srgb,var(--easa-color-accent-green)_15%,transparent)] text-[var(--easa-color-accent-green)]"
-                        : "text-[var(--easa-color-text-secondary)]"
-                    }
-                  >
-                    <span className="mr-2 select-none text-[var(--easa-color-text-muted)] opacity-50">
-                      {token.type === "delete" ? "−" : token.type === "insert" ? "+" : " "}
-                    </span>
-                    {token.text || <span className="opacity-0">_</span>}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <pre
-                className="max-h-60 overflow-auto rounded-xl border border-[var(--easa-color-accent-green)] p-3 text-xs leading-relaxed whitespace-pre-wrap"
-                style={{ background: "color-mix(in srgb, var(--easa-color-accent-green) 8%, transparent)" }}
-              >
-                {draftText}
-              </pre>
-            )}
-          </div>
-        ) : (
-          <div>
-            {generateError && (
-              <p className="mb-2 text-xs text-[var(--easa-color-accent-pink)]">{generateError}</p>
-            )}
-            <button
-              type="button"
-              className="easa-btn secondary flex items-center gap-2 text-sm"
-              disabled={generating || !findingId}
-              onClick={generateDraft}
-            >
-              {generating ? (
-                <Loader2 size={15} strokeWidth={1.75} className="animate-spin" />
-              ) : (
-                <RotateCcw size={15} strokeWidth={1.75} />
-              )}
-              {generating ? "Generating…" : "Generate AI draft"}
-            </button>
-            {!findingId && (
-              <p className="mt-1 text-xs text-[var(--easa-color-text-muted)]">
-                No AI finding linked. Cannot generate draft.
-              </p>
-            )}
-          </div>
-        )}
-      </div>
-
-      {lowConfidence ? (
-        <div className="rounded-xl border border-[var(--easa-color-accent-orange)] bg-[color-mix(in_srgb,var(--easa-color-accent-orange)_10%,transparent)] px-4 py-3">
-          <p className="flex items-center gap-2 text-sm">
-            <AlertCircle size={15} strokeWidth={1.75} />
-            Low confidence match — please verify this section is the correct one before approving.
-          </p>
-        </div>
-      ) : null}
-
-      {/* Notes thread */}
-      <div className="easa-card space-y-4 p-5">
-        <h2 className="text-base font-semibold">Notes</h2>
-
-        {notesLoading ? (
-          <p className="text-sm text-[var(--easa-color-text-muted)]">Loading notes…</p>
-        ) : notes.length === 0 ? (
-          <p className="text-sm text-[var(--easa-color-text-muted)]">No notes yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {notes.map((note) => (
-              <div
-                key={note.id}
-                className="rounded-xl border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] p-3"
-              >
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[var(--easa-color-text-secondary)]">
-                    {note.author_email ?? "Unknown user"}
-                  </span>
-                  <span className="text-xs text-[var(--easa-color-text-muted)]">
-                    {formatDateTime(note.created_at)}
-                  </span>
-                </div>
-                <p className="text-sm leading-relaxed">{note.body}</p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Add note form */}
-        <div className="space-y-2">
-          <textarea
-            className="easa-input w-full resize-none"
-            rows={3}
-            placeholder="Add a note…"
-            value={noteBody}
-            onChange={(e) => setNoteBody(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submitNote();
-            }}
-          />
-          {noteError && (
-            <p className="text-xs text-[var(--easa-color-accent-pink)]">{noteError}</p>
-          )}
+    <div className="space-y-8 pb-28">
+      {/* Top bar: back, progress, prev/next */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Link href="/inbox" className="easa-btn quiet text-sm">
+          <ArrowLeft size={15} />
+          {REVIEW.backToInbox}
+        </Link>
+        {!decided && queueIds.length > 0 ? (
+          <span className="text-sm font-medium text-[var(--easa-color-text-secondary)]">{REVIEW.left(remaining)}</span>
+        ) : null}
+        <div className="ml-auto flex items-center gap-1">
           <button
             type="button"
-            className="easa-btn secondary text-sm"
-            disabled={noteSubmitting || !noteBody.trim()}
-            onClick={submitNote}
+            aria-label="Previous item (K)"
+            className="easa-btn quiet p-2"
+            disabled={!prevId}
+            onClick={() => prevId && router.push(`/inbox/${prevId}`)}
           >
-            {noteSubmitting ? "Adding…" : "Add note"}
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            type="button"
+            aria-label="Next item (J)"
+            className="easa-btn quiet p-2"
+            disabled={!nextInOrder}
+            onClick={() => nextInOrder && router.push(`/inbox/${nextInOrder}`)}
+          >
+            <ChevronRight size={16} />
+          </button>
+          <button type="button" aria-label="Keyboard shortcuts (?)" className="easa-btn quiet p-2" onClick={() => setLegendOpen((o) => !o)}>
+            <Keyboard size={16} />
           </button>
         </div>
       </div>
 
-      {/* Action bar */}
-      <div className="easa-card p-5" onTouchStart={onCardTouchStart} onTouchEnd={onCardTouchEnd}>
-        {!canManage && (
-          <p className="mb-3 text-sm text-[var(--easa-color-text-muted)]">
-            Read-only view. Approval actions are limited to admin, editor, and compliance manager roles.
-          </p>
-        )}
-        {actionMsg && (
-          <p className="mb-3 text-sm text-[var(--easa-color-accent-green)]">{actionMsg}</p>
-        )}
-        {actionError && (
-          <p className="mb-3 text-sm text-[var(--easa-color-accent-pink)]">{actionError}</p>
-        )}
-        {!actionsDone && canManage && (
-          <p className="mb-3 text-sm leading-6 text-[var(--easa-color-text-muted)]">
-            Final human review required. Approving applies the reviewed text to the flight book,
-            records the decision, and keeps the previous version available in Time machine.
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-start gap-3">
-          {/* Approve */}
-          {swipeIntent === "approve" ? (
-            <button
-              type="button"
-              className="easa-btn primary flex items-center gap-2 text-sm"
-              disabled={!canManage || actionLoading || actionsDone}
-              onClick={() => {
-                void performAction("approved");
-                setSwipeIntent(null);
-              }}
-              style={
-                actionsDone
-                  ? undefined
-                  : { background: "var(--easa-color-accent-green)", color: "#fff", borderColor: "var(--easa-color-accent-green)" }
-              }
-            >
-              <CheckCircle size={16} strokeWidth={1.75} />
-              Confirm approve
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="easa-btn primary flex items-center gap-2 text-sm"
-              disabled={!canManage || actionLoading || actionsDone}
-              onClick={() => performAction("approved")}
-              style={
-                actionsDone
-                  ? undefined
-                  : { background: "var(--easa-color-accent-green)", color: "#fff", borderColor: "var(--easa-color-accent-green)" }
-              }
-            >
-              <CheckCircle size={16} strokeWidth={1.75} />
-              Approve
-            </button>
-          )}
-
-          {/* Not relevant dismiss */}
-          {!rejectOpen ? (
-            <button
-              type="button"
-              className="easa-btn secondary flex items-center gap-2 text-sm"
-              disabled={!canManage || actionLoading || actionsDone}
-              onClick={() => { setRejectOpen(true); setRevisionOpen(false); }}
-            >
-              <XCircle size={16} strokeWidth={1.75} />
-              Not relevant — dismiss
-            </button>
-          ) : (
-            <div className="flex w-full flex-col gap-2 rounded-xl border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-2)] p-3">
-              <p className="text-sm">
-                Dismiss this item only, or also hide future related findings for your school?
-              </p>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  checked={rejectMode === "item"}
-                  onChange={() => setRejectMode("item")}
-                />
-                Dismiss this item only
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  checked={rejectMode === "future"}
-                  onChange={() => setRejectMode("future")}
-                />
-                Dismiss and hide future related findings
-              </label>
-              <div className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-[var(--easa-color-text-muted)]">
-                  Confirm no action needed
-                </p>
-                <p className="text-sm">
-                  Confirm: I have reviewed this change and confirm no update to our manuals is required.
-                </p>
-                <label className="block text-xs text-[var(--easa-color-text-muted)]">
-                  Reason (optional)
-                </label>
-                <input
-                  className="easa-input w-full text-sm"
-                  value={dismissReason}
-                  onChange={(event) => setDismissReason(event.target.value)}
-                  placeholder="This regulation part does not apply to our operation."
-                />
-              </div>
-              <button
-                type="button"
-                className="easa-btn secondary text-sm"
-                disabled={!canManage || actionLoading}
-                onClick={async () => {
-                  setActionLoading(true);
-                  setActionError(null);
-
-                  const response = await fetch("/api/findings/mark-not-relevant", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      findingId,
-                      proposedUpdateId: updateId,
-                      dismissalReason: dismissReason,
-                      ...(rejectMode === "future"
-                        ? { filterRegPart: regPart, filterCategory: classification }
-                        : {}),
-                    }),
-                  });
-                  const payload = await response.json().catch(() => ({} as { error?: string }));
-
-                  if (!response.ok) {
-                    setActionError(payload.error ?? "Dismiss action failed.");
-                    setActionLoading(false);
-                  } else {
-                    router.push("/updates");
-                  }
-                }}
-              >
-                {swipeIntent === "dismiss" ? "Confirm dismissal" : "Confirm dismiss"}
-              </button>
-              <button
-                type="button"
-                className="easa-btn secondary text-sm"
-                disabled={actionLoading}
-                onClick={() => setRejectOpen(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          )}
-
-          {/* Request revision */}
-          {!revisionOpen ? (
-            <button
-              type="button"
-              className="easa-btn secondary flex items-center gap-2 text-sm"
-              disabled={!canManage || actionLoading || actionsDone}
-              onClick={() => { setRevisionOpen(true); setRejectOpen(false); }}
-            >
-              <RotateCcw size={16} strokeWidth={1.75} />
-              Request revision
-            </button>
-          ) : (
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-              <input
-                className="easa-input text-sm"
-                placeholder="Revision note (optional)"
-                value={revisionNote}
-                onChange={(e) => setRevisionNote(e.target.value)}
-              />
-              <button
-                type="button"
-                className="easa-btn secondary text-sm"
-                disabled={!canManage || actionLoading}
-                onClick={() => performAction("revision_requested", revisionNote || undefined)}
-              >
-                Confirm
-              </button>
-              <button
-                type="button"
-                className="easa-btn secondary text-sm"
-                disabled={actionLoading}
-                onClick={() => setRevisionOpen(false)}
-              >
-                Cancel
-              </button>
-            </div>
-          )}
+      {legendOpen ? (
+        <div role="dialog" aria-label="Keyboard shortcuts" className="easa-panel flex flex-wrap gap-x-6 gap-y-2 p-4 text-sm">
+          {[
+            ["A", "Approve"],
+            ["E", "Edit"],
+            ["N", "Not relevant"],
+            ["J", "Next"],
+            ["K", "Previous"],
+            ["?", "Show or hide this"],
+            ["Esc", "Close"],
+          ].map(([k, label]) => (
+            <span key={k} className="flex items-center gap-2">
+              <kbd className="easa-kbd">{k}</kbd>
+              {label}
+            </span>
+          ))}
         </div>
-        {swipeEnabled ? (
-          <p className="mt-3 text-xs text-[var(--easa-color-text-muted)]">
-            Mobile swipe: right to reveal approve confirm, left to reveal dismiss confirm.
+      ) : null}
+
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className={`easa-status ${riskTone(riskLevel)}`}>{riskLevel ? `${riskLevel[0].toUpperCase()}${riskLevel.slice(1)} risk` : "Risk unknown"}</span>
+          <span
+            className="text-xs text-[var(--easa-color-text-muted)]"
+            title={confidenceScore != null ? `${Math.round(Number(confidenceScore))}% confidence` : undefined}
+          >
+            {CONFIDENCE_WORD[confidenceLevel]} confidence
+          </span>
+          {decided ? (
+            <span className={`easa-status ${status === "approved" ? "is-ok" : "is-neutral"}`}>
+              {status === "approved" ? "Approved" : "Marked not relevant"}
+            </span>
+          ) : null}
+        </div>
+        <h1 className="easa-page-title">{rssTitle ?? (regLabel || "EASA update")}</h1>
+      </header>
+
+      {confidenceLevel === "low" && !decided ? (
+        <p className="rounded-lg bg-[var(--easa-color-warn-soft)] px-4 py-3 text-sm text-[var(--easa-color-warn)]">{REVIEW.lowConfidence}</p>
+      ) : null}
+
+      {/* Why */}
+      <section aria-labelledby="why" className="grid gap-2 md:grid-cols-[8rem_1fr]">
+        <h2 id="why" className="text-xs font-semibold uppercase tracking-wide text-[var(--easa-color-text-muted)]">{REVIEW.why}</h2>
+        <div className="space-y-2 text-sm text-[var(--easa-color-text-secondary)]">
+          <p className="text-[var(--easa-color-text-primary)]">
+            {[regLabel, publishedAt ? `published ${formatDay(publishedAt)}` : null].filter(Boolean).join(", ") || "EASA update"}
+          </p>
+          {whyText ? <p className="leading-relaxed">{whyText}</p> : null}
+          {rssSummary && rssSummary !== whyText ? (
+            <p className="leading-relaxed text-[var(--easa-color-text-muted)]">{decodeAndStripHtml(rssSummary)}</p>
+          ) : null}
+          {rssLink ? (
+            <a href={rssLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--easa-color-accent)] underline-offset-2 hover:underline">
+              Read it on EASA
+              <ExternalLink size={13} />
+            </a>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Where */}
+      <section aria-labelledby="where" className="grid gap-2 md:grid-cols-[8rem_1fr]">
+        <h2 id="where" className="text-xs font-semibold uppercase tracking-wide text-[var(--easa-color-text-muted)]">{REVIEW.where}</h2>
+        <div className="space-y-2 text-sm text-[var(--easa-color-text-secondary)]">
+          {sectionLabel || flightbookName ? (
+            <p className="text-[var(--easa-color-text-primary)]">
+              {flightbookName ? <span className="font-medium">{flightbookName}</span> : null}
+              {flightbookName && sectionLabel ? ", " : null}
+              {sectionLabel}
+            </p>
+          ) : (
+            <p>{REVIEW.noSection}</p>
+          )}
+          {whyThisSection || aiRationale ? <p className="leading-relaxed">{whyThisSection ?? aiRationale}</p> : null}
+          {sourceCitations.length > 0 ? (
+            <details className="text-xs">
+              <summary className="cursor-pointer text-[var(--easa-color-text-muted)]">Evidence the AI used ({Math.min(sourceCitations.length, 3)})</summary>
+              <ul className="mt-2 space-y-2">
+                {sourceCitations.slice(0, 3).map((c, i) => (
+                  <li key={`${c.id ?? "c"}-${i}`} className="border-l-2 border-[var(--easa-color-border)] pl-3">
+                    <p className="font-medium text-[var(--easa-color-text-secondary)]">
+                      {[c.section_number ? `§${c.section_number}` : null, c.title].filter(Boolean).join(" ") || "Source"}
+                    </p>
+                    {c.quote ? <p className="mt-0.5 text-[var(--easa-color-text-muted)]">“{c.quote}”</p> : null}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
+      </section>
+
+      {/* What changes */}
+      <section aria-labelledby="what" className="space-y-3">
+        <h2 id="what" className="text-xs font-semibold uppercase tracking-wide text-[var(--easa-color-text-muted)]">{REVIEW.whatChanges}</h2>
+        {suggestedText ? (
+          <div className="grid gap-4 rounded-xl border border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)] p-4 md:grid-cols-2 md:gap-6 md:p-5">
+            <p className="text-xs font-semibold text-[var(--easa-color-text-muted)]">{REVIEW.currentText}</p>
+            <p className="hidden text-xs font-semibold text-[var(--easa-color-text-muted)] md:block">{REVIEW.proposedText}</p>
+            {mode === "edit" ? (
+              <>
+                <div className="max-h-[28rem] overflow-auto whitespace-pre-wrap text-sm leading-relaxed text-[var(--easa-color-text-secondary)]">
+                  {sectionBody ?? "No current text."}
+                </div>
+                <textarea
+                  ref={draftRef}
+                  aria-label={REVIEW.proposedText}
+                  className="easa-input min-h-[18rem] w-full resize-y text-sm leading-relaxed"
+                  value={draftText}
+                  onChange={(e) => setDraftText(e.target.value)}
+                  disabled={!canManage || busy}
+                />
+              </>
+            ) : sectionBody ? (
+              <SideBySide current={sectionBody} proposed={draftText} />
+            ) : (
+              <>
+                <p className="text-sm text-[var(--easa-color-text-muted)]">No current text for this section.</p>
+                <div className="whitespace-pre-wrap text-sm leading-relaxed">{draftText}</div>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-[var(--easa-color-border)] p-5 text-sm text-[var(--easa-color-text-secondary)]">
+            <p>The AI has not written a draft for this item yet.</p>
+            {canManage && findingId ? (
+              <button type="button" className="easa-btn secondary mt-3 text-sm" disabled={generating} onClick={() => void generateDraft()}>
+                {generating ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
+                {generating ? "Writing a draft…" : "Write a draft now"}
+              </button>
+            ) : null}
+          </div>
+        )}
+        {suggestedText && !decided ? (
+          <p className="text-xs text-[var(--easa-color-text-muted)]">
+            AI draft. Approving writes it into the manual as a new version; the current text is kept and can be restored.
           </p>
         ) : null}
+      </section>
 
-        {actionsDone && (
-          <p className="mt-3 text-xs text-[var(--easa-color-text-muted)]">
-            Actions are disabled. Update is already {status}. Version history remains available in Time machine.
+      {/* Edit tools */}
+      {mode === "edit" && canAct ? (
+        <section className="easa-panel space-y-3 p-4">
+          <p className="text-sm text-[var(--easa-color-text-secondary)]">
+            Change the proposed text above, then approve. Or ask the AI to try again with a note.
           </p>
-        )}
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              className="easa-input min-w-[16rem] flex-1 text-sm"
+              placeholder="What should the new draft do differently? (optional)"
+              value={revisionNote}
+              onChange={(e) => setRevisionNote(e.target.value)}
+            />
+            <button type="button" className="easa-btn secondary text-sm" disabled={busy} onClick={() => void requestRevision()}>
+              {REVIEW.requestRevision}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Not relevant */}
+      {mode === "dismiss" && canAct ? (
+        <section className="easa-panel space-y-3 p-4">
+          <label className="block text-sm" htmlFor="dismiss-reason">
+            Why does this not affect your manuals? The reason is kept in the audit trail.
+          </label>
+          <input ref={dismissRef} id="dismiss-reason" className="easa-input w-full text-sm" value={dismissReason} onChange={(e) => setDismissReason(e.target.value)} />
+          <label className="flex items-center gap-2 text-sm text-[var(--easa-color-text-secondary)]">
+            <input type="checkbox" checked={hideFuture} onChange={(e) => setHideFuture(e.target.checked)} />
+            Also hide future {regPart ?? "similar"} updates for your school
+          </label>
+          <div className="flex gap-2">
+            <button type="button" className="easa-btn primary text-sm" disabled={busy || !dismissReason.trim()} onClick={() => void dismiss()}>
+              Confirm: not relevant
+            </button>
+            <button type="button" className="easa-btn quiet text-sm" onClick={() => setMode("view")}>
+              Cancel
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {/* Notes */}
+      <section className="border-t border-[var(--easa-color-border)] pt-4">
+        <button type="button" aria-expanded={notesOpen} className="text-sm font-medium text-[var(--easa-color-text-secondary)]" onClick={() => setNotesOpen((o) => !o)}>
+          {notesOpen ? "Hide notes" : notes.length ? `Notes (${notes.length})` : "Add a note for your team"}
+        </button>
+        {notesOpen ? (
+          <div className="mt-3 space-y-3">
+            {notes.map((note) => (
+              <div key={note.id} className="text-sm">
+                <p className="text-xs text-[var(--easa-color-text-muted)]">
+                  {note.author_email ?? "Unknown user"} · {formatDayTime(note.created_at)}
+                </p>
+                <p className="mt-0.5 leading-relaxed">{note.body}</p>
+              </div>
+            ))}
+            <textarea
+              className="easa-input w-full resize-none text-sm"
+              rows={2}
+              placeholder="Add a note…"
+              value={noteBody}
+              onChange={(e) => setNoteBody(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void submitNote();
+              }}
+            />
+            <button type="button" className="easa-btn secondary text-sm" disabled={noteBusy || !noteBody.trim()} onClick={() => void submitNote()}>
+              {noteBusy ? "Adding…" : "Add note"}
+            </button>
+          </div>
+        ) : null}
+      </section>
+
+      {/* Decision bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--easa-color-border)] bg-[var(--easa-color-surface-1)]/95 backdrop-blur lg:left-[232px]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-3 lg:px-8">
+          {!canManage ? (
+            <p className="text-sm text-[var(--easa-color-text-muted)]">{REVIEW.readOnly}</p>
+          ) : decided ? (
+            <p className="text-sm text-[var(--easa-color-text-muted)]">
+              This item has been decided. Earlier versions of the manual stay available under the manual&apos;s History.
+            </p>
+          ) : (
+            <>
+              <button type="button" className="easa-btn primary text-sm" disabled={!canAct || !suggestedText} onClick={() => void approve()}>
+                {busy ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} strokeWidth={2.2} />}
+                {REVIEW.approve}
+                <kbd className="easa-kbd ml-1 hidden !border-[var(--easa-color-on-accent)]/30 !bg-transparent !text-[var(--easa-color-on-accent)]/80 sm:inline-flex">A</kbd>
+              </button>
+              <button
+                type="button"
+                className="easa-btn secondary text-sm"
+                aria-pressed={mode === "edit"}
+                disabled={!canAct}
+                onClick={() => {
+                  setMode(mode === "edit" ? "view" : "edit");
+                  window.setTimeout(() => draftRef.current?.focus(), 0);
+                }}
+              >
+                <Pencil size={14} />
+                {REVIEW.edit}
+                <kbd className="easa-kbd ml-1 hidden sm:inline-flex">E</kbd>
+              </button>
+              <button
+                type="button"
+                className="easa-btn secondary text-sm"
+                aria-pressed={mode === "dismiss"}
+                disabled={!canAct}
+                onClick={() => setMode(mode === "dismiss" ? "view" : "dismiss")}
+              >
+                <X size={14} />
+                {REVIEW.notRelevant}
+                <kbd className="easa-kbd ml-1 hidden sm:inline-flex">N</kbd>
+              </button>
+            </>
+          )}
+          {error ? <p className="w-full text-sm text-[var(--easa-color-danger)]">{error}</p> : null}
+        </div>
       </div>
     </div>
   );
